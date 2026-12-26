@@ -3,30 +3,66 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 
-const GOOGLE_ACTOR_SLUG = 'adpulse~google-ads-transparency-fast-scraper';
-const LINKEDIN_ACTOR_SLUG = 'adpulse~linkedin-ad-library-fast-scraper';
-const GOOGLE_TRENDS_ACTOR_SLUG = 'adpulse~google-trends-fast-scraper';
+const ACTORS = {
+  googleAds: {
+    slug: 'adpulse~google-ads-transparency-fast-scraper',
+    standbyUrl: 'https://adpulse--google-ads-transparency-fast-scraper.apify.actor/run'
+  },
+  linkedinAds: {
+    slug: 'adpulse~linkedin-ad-library-fast-scraper',
+    standbyUrl: 'https://adpulse--linkedin-ad-library-fast-scraper.apify.actor/run'
+  },
+  googleTrends: {
+    slug: 'adpulse~google-trends-fast-scraper',
+    standbyUrl: 'https://adpulse--google-trends-fast-scraper.apify.actor/run'
+  }
+};
 const API_BASE = 'https://api.apify.com/v2';
 
 function getApiToken() {
   const token = process.env.APIFY_TOKEN || process.env.APIFY_API_TOKEN;
   if (!token) {
     throw new Error(
-      'Missing APIFY_TOKEN environment variable. Get a free token at https://console.apify.com/account/integrations and set APIFY_TOKEN.'
+      'Missing APIFY_TOKEN environment variable. Get a free token ($5/mo credit included) at https://console.apify.com/settings/integrations and set APIFY_TOKEN.'
     );
   }
   return token;
 }
 
-async function runAdPulseActor(input, actorSlug = GOOGLE_ACTOR_SLUG) {
+/**
+ * Calls the warm <1s Actor Standby HTTP endpoint first, seamlessly falling back to
+ * run-sync-get-dataset-items if Standby is scaling or unavailable.
+ */
+async function runAdPulseActor(input, target = ACTORS.googleAds) {
   const token = getApiToken();
-  const url = `${API_BASE}/acts/${actorSlug}/run-sync-get-dataset-items?memory=256&timeout=120`;
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json'
+  };
+
+  if (target.standbyUrl && process.env.ADPULSE_DISABLE_STANDBY !== '1') {
+    try {
+      const sbRes = await fetch(target.standbyUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(input),
+        signal: AbortSignal.timeout(90_000)
+      });
+      if (sbRes.ok) {
+        const body = await sbRes.json();
+        if (body && Array.isArray(body.items)) {
+          return body.items;
+        }
+      }
+    } catch {
+      // Fallback cleanly to standard Apify sync run API
+    }
+  }
+
+  const url = `${API_BASE}/acts/${target.slug}/run-sync-get-dataset-items?memory=256&timeout=120`;
   const res = await fetch(url, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json'
-    },
+    headers,
     body: JSON.stringify(input)
   });
 
@@ -39,8 +75,8 @@ async function runAdPulseActor(input, actorSlug = GOOGLE_ACTOR_SLUG) {
 }
 
 const server = new McpServer({
-  name: 'adpulse-google-ads-transparency',
-  version: '1.0.0'
+  name: 'adpulse-mcp',
+  version: '1.1.0'
 });
 
 server.tool(
@@ -79,23 +115,21 @@ server.tool(
       .describe('Return token-efficient compact JSON (~85% fewer LLM tokens; recommended true for AI agents).')
   },
   async ({ targets, region, format, minActiveDays, maxAdsPerTarget, compact }) => {
-    const items = await runAdPulseActor({
-      targets,
-      region,
-      format,
-      minActiveDays,
-      maxAdsPerTarget,
-      compact,
-      includeDetails: true,
-      includeAdText: true
-    });
+    const items = await runAdPulseActor(
+      {
+        targets,
+        region,
+        format,
+        minActiveDays,
+        maxAdsPerTarget,
+        compact,
+        includeDetails: true,
+        includeAdText: true
+      },
+      ACTORS.googleAds
+    );
     return {
-      content: [
-        {
-          type: 'text',
-          text: JSON.stringify({ count: items.length, items }, null, 2)
-        }
-      ]
+      content: [{ type: 'text', text: JSON.stringify({ count: items.length, items }, null, 2) }]
     };
   }
 );
@@ -108,24 +142,12 @@ server.tool(
       .array(z.string().min(1))
       .min(1)
       .describe('List of domains (e.g. ["allbirds.com", "shopify.com", "hubspot.com"]) or company names.'),
-    region: z
-      .string()
-      .default('US')
-      .describe('ISO 2-letter country code or "ANY".')
+    region: z.string().default('US').describe('ISO 2-letter country code or "ANY".')
   },
   async ({ targets, region }) => {
-    const items = await runAdPulseActor({
-      targets,
-      resultType: 'advertisers',
-      region
-    });
+    const items = await runAdPulseActor({ targets, resultType: 'advertisers', region }, ACTORS.googleAds);
     return {
-      content: [
-        {
-          type: 'text',
-          text: JSON.stringify({ count: items.length, advertisers: items }, null, 2)
-        }
-      ]
+      content: [{ type: 'text', text: JSON.stringify({ count: items.length, advertisers: items }, null, 2) }]
     };
   }
 );
@@ -134,10 +156,7 @@ server.tool(
   'watch_new_competitor_ads',
   'Incremental competitor monitoring (Watch Mode): remembers previously seen creative IDs in a persistent Apify Key-Value Store and returns ONLY brand-new ads launched since the previous check ($0 charge for seen ads).',
   {
-    targets: z
-      .array(z.string().min(1))
-      .min(1)
-      .describe('Competitor domains or brand names to monitor.'),
+    targets: z.array(z.string().min(1)).min(1).describe('Competitor domains or brand names to monitor.'),
     region: z.string().default('US').describe('ISO 2-letter country code or "ANY".'),
     monitorStoreName: z
       .string()
@@ -146,35 +165,37 @@ server.tool(
     maxAdsPerTarget: z.number().int().min(1).max(100).default(20)
   },
   async ({ targets, region, monitorStoreName, maxAdsPerTarget }) => {
-    const items = await runAdPulseActor({
-      targets,
-      region,
-      onlyNewAds: true,
-      monitorStoreName,
-      maxAdsPerTarget,
-      compact: true,
-      includeDetails: true,
-      includeAdText: true
-    });
+    const items = await runAdPulseActor(
+      {
+        targets,
+        region,
+        onlyNewAds: true,
+        monitorStoreName,
+        maxAdsPerTarget,
+        compact: true,
+        includeDetails: true,
+        includeAdText: true
+      },
+      ACTORS.googleAds
+    );
     return {
-      content: [
-        {
-          type: 'text',
-          text: JSON.stringify({ newAdsCount: items.length, items }, null, 2)
-        }
-      ]
+      content: [{ type: 'text', text: JSON.stringify({ newAdsCount: items.length, items }, null, 2) }]
     };
   }
 );
 
 server.tool(
   'search_linkedin_ads',
-  'Search active B2B LinkedIn Ad Library creatives by company name, keyword, or LinkedIn URL (zero login). Extracts full untruncated copy, direct MP4 video URLs, unwrapped landing URLs & UTMs, paid-by legal entity, active dates, EU impressions, and complete targeting parameters.',
+  'Search active B2B LinkedIn Ad Library creatives by company name, numeric LinkedIn Company ID, keyword, or URL (zero login). Extracts Thought Leader executive ads, Carousel cards, PDF whitepaper metadata, direct MP4 videos, unwrapped landing URLs & UTMs, paid-by legal entity, EU impressions, and targeting matrix.',
   {
     accountOwners: z
       .array(z.string().min(1))
       .optional()
       .describe('Company/advertiser names (e.g. ["HubSpot", "Shopify", "Stripe"]).'),
+    companyIds: z
+      .array(z.string().min(1))
+      .optional()
+      .describe('Exact numeric LinkedIn Company IDs (e.g. ["68529"] for HubSpot).'),
     keywords: z
       .array(z.string().min(1))
       .optional()
@@ -185,10 +206,20 @@ server.tool(
     maxAdsPerTarget: z.number().int().min(1).max(100).default(15),
     compact: z.boolean().default(true)
   },
-  async ({ accountOwners, keywords, countries, adFormat, minActiveDays, maxAdsPerTarget, compact }) => {
+  async ({ accountOwners, companyIds, keywords, countries, adFormat, minActiveDays, maxAdsPerTarget, compact }) => {
     const items = await runAdPulseActor(
-      { accountOwners, keywords, countries, adFormat, minActiveDays, maxAdsPerTarget, compact, includeDetails: true },
-      LINKEDIN_ACTOR_SLUG
+      {
+        accountOwners,
+        companyIds,
+        keywords,
+        countries,
+        adFormat,
+        minActiveDays,
+        maxAdsPerTarget,
+        compact,
+        includeDetails: true
+      },
+      ACTORS.linkedinAds
     );
     return {
       content: [{ type: 'text', text: JSON.stringify({ count: items.length, items }, null, 2) }]
@@ -205,8 +236,8 @@ server.tool(
   },
   async ({ accountOwners, countries }) => {
     const items = await runAdPulseActor(
-      { accountOwners, countries, resultType: 'advertisers', includeDetails: true },
-      LINKEDIN_ACTOR_SLUG
+      { accountOwners, countries, resultType: 'advertisers', includeDetails: false },
+      ACTORS.linkedinAds
     );
     return {
       content: [{ type: 'text', text: JSON.stringify({ count: items.length, advertisers: items }, null, 2) }]
@@ -216,18 +247,29 @@ server.tool(
 
 server.tool(
   'analyze_google_trends',
-  'Analyze Google Trends search demand, regional maps, Breakout (+5000%) rising queries, momentum slope, or anchor-normalized 2-50 keyword comparisons on a unified 0-100 scale (pure HTTP, 256 MB RAM).',
+  'Analyze Google Trends search demand, Country/State/Metro-DMA/City breakdowns, Breakout (+5000%) rising queries, momentum slope, or anchor-normalized 2-50 keyword comparisons on a unified 0-100 scale (sub-second Standby HTTP engine).',
   {
     searchTerms: z
       .array(z.string().min(1))
       .min(1)
       .max(50)
       .describe('Keywords to analyze or compare (e.g. ["ai agent", "n8n", "shopify"]).'),
-    geo: z.string().default('US').describe('ISO 2-letter country code (US, GB, DE, etc.) or "WORLDWIDE".'),
+    geo: z
+      .string()
+      .default('US')
+      .describe('ISO country or sub-region code (US, GB, DE, US-CA, DE-BE, etc.) or "WORLDWIDE".'),
     timeRange: z
       .string()
       .default('today 12-m')
       .describe('Timeframe: now 1-H, now 4-H, now 1-d, now 7-d, today 1-m, today 3-m, today 12-m, today 5-y, all.'),
+    regionResolution: z
+      .enum(['AUTO', 'COUNTRY', 'REGION', 'DMA', 'CITY'])
+      .default('AUTO')
+      .describe('Geographic breakdown granularity (DMA = 210 US Metro Areas, CITY = City level with lat/lng).'),
+    includeCities: z
+      .boolean()
+      .default(false)
+      .describe('Also fetch Metro/City breakdown alongside State/Region map.'),
     compareTerms: z
       .boolean()
       .default(false)
@@ -235,18 +277,20 @@ server.tool(
     property: z.enum(['web', 'youtube', 'froogle', 'news', 'images']).default('web'),
     compact: z.boolean().default(true)
   },
-  async ({ searchTerms, geo, timeRange, compareTerms, property, compact }) => {
+  async ({ searchTerms, geo, timeRange, regionResolution, includeCities, compareTerms, property, compact }) => {
     const items = await runAdPulseActor(
       {
         mode: compareTerms && searchTerms.length >= 2 ? 'compare' : 'keyword',
         searchTerms,
         geo,
         timeRange,
+        regionResolution,
+        includeCities,
         compareTerms,
         property,
         compact
       },
-      GOOGLE_TRENDS_ACTOR_SLUG
+      ACTORS.googleTrends
     );
     return {
       content: [{ type: 'text', text: JSON.stringify({ count: items.length, trends: items }, null, 2) }]
@@ -259,7 +303,10 @@ server.tool(
   'Fetch real-time Google Trending Now surging searches (up to 480+ live trends) with exact search volume, surge percentage, breakdown queries, and RSS news. Supports Watch Mode (onlyNewTrends: true) for $0 dedup.',
   {
     geo: z.string().default('US').describe('ISO 2-letter country code (US, GB, DE, JP, BR, IN, etc.).'),
-    trendingHours: z.number().int().default(24).describe('Lookback window in hours: 4, 24, 48, or 168.'),
+    trendingHours: z
+      .enum(['4', '24', '48', '168'])
+      .default('24')
+      .describe('Lookback window in hours: "4", "24", "48", or "168".'),
     minSearchVolume: z.number().int().min(0).default(0).describe('Filter trends with at least N searches (e.g. 50000).'),
     maxTrends: z.number().int().min(1).max(200).default(25),
     onlyNewTrends: z.boolean().default(false).describe('Watch Mode: skip previously seen trends at $0 cost.'),
@@ -267,8 +314,16 @@ server.tool(
   },
   async ({ geo, trendingHours, minSearchVolume, maxTrends, onlyNewTrends, compact }) => {
     const items = await runAdPulseActor(
-      { mode: 'trending', geo, trendingHours, minSearchVolume, maxTrends, onlyNewTrends, compact },
-      GOOGLE_TRENDS_ACTOR_SLUG
+      {
+        mode: 'trending',
+        geo,
+        trendingHours: String(trendingHours),
+        minSearchVolume,
+        maxTrends,
+        onlyNewTrends,
+        compact
+      },
+      ACTORS.googleTrends
     );
     return {
       content: [{ type: 'text', text: JSON.stringify({ count: items.length, trending: items }, null, 2) }]
@@ -282,6 +337,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('[adpulse-gads-mcp] Fatal error:', err);
+  console.error('[adpulse-mcp] Fatal error:', err);
   process.exit(1);
 });

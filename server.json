@@ -30,7 +30,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://mcp.apify.com/?actors=adpulse/google-ads-transparency-fast-scraper,adpulse/linkedin-ad-library-fast-scraper,adpulse/google-trends-fast-scraper",
+      "url": "https://mcp.apify.com/?tools=adpulse/google-ads-transparency-fast-scraper,adpulse/linkedin-ad-library-fast-scraper,adpulse/google-trends-fast-scraper",
       "headers": [
         {
           "name": "Authorization",

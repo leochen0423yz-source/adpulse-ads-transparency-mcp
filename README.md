@@ -28,7 +28,11 @@ Browse all 7 tools, check our automated security/quality score, or test the serv
 | `analyze_google_trends` | Google Trends | Search demand timeline, regional breakdown, Breakout (`+5000%`) rising queries, momentum slope, or anchor-normalized 2–50 keyword comparisons on one unified `0–100` scale. |
 | `get_realtime_trending_searches` | Google Trends | Up to 480+ live Google Trending Now surges with search volume (`200K+`), surge `%` (`+1,000%`), breakdown queries, RSS news & Watch Mode (`onlyNewTrends: true`, `$0` dedup). |
 
-## Quick Start — 1-Line `npx` (Claude Desktop / Cursor / Windsurf)
+## Quick Start — 1-Line `npx` (Claude Desktop / Cursor / Cline / Windsurf)
+
+> **Free Tier Friendly (`$0.00` Start Fee):** Every free Apify account includes **`$5.00/month` in free platform credits** (no credit card required at [`console.apify.com/settings/integrations`](https://console.apify.com/settings/integrations)) — enough for **~2,700 Google Trends reports** or **~2,000–5,000 competitor ads/month** at `$0`.
+> - **VS Code Cline 1-Click Install Guide**: [`llms-install.md`](./llms-install.md)
+> - **Universal Agent Skill (`SKILL.md` for Claude Code, Codex, Cursor, Gemini CLI)**: `npx skills add leochen0423yz-source/adpulse-ads-transparency-mcp` ([`skills/adpulse-ad-and-trends-intelligence/SKILL.md`](./skills/adpulse-ad-and-trends-intelligence/SKILL.md))
 
 No git clone needed once installed via `npx`:
 

@@ -1,24 +1,47 @@
 {
-  "name": "adpulse-ads-transparency-mcp",
-  "version": "1.0.0",
-  "description": "Unified MCP server for Google Ads Transparency Center & LinkedIn Ad Library (5 tools: Search/Shopping/YouTube/LinkedIn ads, MP4 videos, unlisted YouTube titles, UTMs, EU DSA reach, Watch Mode & B2B lead check) powered by AdPulse Apify Actors.",
+  "name": "adpulse-mcp",
+  "version": "1.1.0",
+  "mcpName": "io.github.leochen0423yz-source/adpulse-mcp",
+  "description": "7-tool pure-HTTP Marketing & Ad Intelligence MCP Server for Google Ads Transparency Center, LinkedIn Ad Library, and Google Trends & Trending Now (sub-second Standby REST API, Watch Mode, Breakout keywords, Thought Leader ads, MP4 videos, UTMs & B2B lead checks).",
   "type": "module",
   "main": "src/index.js",
   "bin": {
+    "adpulse-mcp": "src/index.js",
+    "adpulse-ads-transparency-mcp": "src/index.js",
     "adpulse-gads-mcp": "src/index.js"
   },
+  "files": [
+    "src/",
+    "python/pytrends_adpulse.py",
+    "server.json",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "start": "node src/index.js",
     "test": "node --check src/index.js"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leochen0423yz-source/adpulse-ads-transparency-mcp.git"
+  },
+  "homepage": "https://apify.com/adpulse",
+  "bugs": {
+    "url": "https://github.com/leochen0423yz-source/adpulse-ads-transparency-mcp/issues"
+  },
+  "author": "AdPulse <leochen0423yz@gmail.com>",
   "keywords": [
     "mcp",
+    "mcp-server",
     "model-context-protocol",
     "google-ads",
     "ads-transparency",
-    "ad-intelligence",
-    "youtube-ads",
+    "linkedin-ads",
+    "google-trends",
+    "pytrends",
     "competitor-analysis",
+    "ad-intelligence",
+    "n8n",
     "apify",
     "adpulse"
   ],

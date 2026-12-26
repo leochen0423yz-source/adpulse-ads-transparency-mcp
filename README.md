@@ -27,7 +27,25 @@ Browse all 7 tools, check our automated security/quality score, or test the serv
 | `analyze_google_trends` | Google Trends | Search demand timeline, regional breakdown, Breakout (`+5000%`) rising queries, momentum slope, or anchor-normalized 2–50 keyword comparisons on one unified `0–100` scale. |
 | `get_realtime_trending_searches` | Google Trends | Up to 480+ live Google Trending Now surges with search volume (`200K+`), surge `%` (`+1,000%`), breakdown queries, RSS news & Watch Mode (`onlyNewTrends: true`, `$0` dedup). |
 
-## Quick Start (Claude Desktop / Cursor)
+## Quick Start — 1-Line `npx` (Claude Desktop / Cursor / Windsurf)
+
+No git clone needed once installed via `npx`:
+
+```json
+{
+  "mcpServers": {
+    "adpulse": {
+      "command": "npx",
+      "args": ["-y", "adpulse-mcp"],
+      "env": {
+        "APIFY_TOKEN": "YOUR_APIFY_TOKEN"
+      }
+    }
+  }
+}
+```
+
+Or run from source:
 
 ```bash
 git clone https://github.com/leochen0423yz-source/adpulse-ads-transparency-mcp.git
@@ -35,20 +53,22 @@ cd adpulse-ads-transparency-mcp
 npm install
 ```
 
-Add to `claude_desktop_config.json`:
+## Drop-In Python `pytrends` Replacement (Fix `HTTP 429 TooManyRequestsError` in 3 Lines)
 
-```json
-{
-  "mcpServers": {
-    "adpulse-ads-trends": {
-      "command": "node",
-      "args": ["/absolute/path/to/adpulse-ads-transparency-mcp/src/index.js"],
-      "env": {
-        "APIFY_TOKEN": "YOUR_APIFY_TOKEN"
-      }
-    }
-  }
-}
+Is your Python pipeline broken because archived `pytrends` throws `TooManyRequestsError: The request failed: Google returned a response with code 429`? Use [`python/pytrends_adpulse.py`](./python/pytrends_adpulse.py) — zero headless browser, `<1s` warm Standby API, automatic NID-cookie + proxy failover, **2–50 keyword unified `0–100` comparison** (breaks Google's 5-term cap!), **210 US Metro (`DMA`) & City coordinates**, and **480+ live Trending Now surges**:
+
+```python
+from python.pytrends_adpulse import AdPulseTrendReq as TrendReq
+
+pytrends = TrendReq(apify_token="YOUR_APIFY_TOKEN")  # $5/mo free Apify credit covers ~2,700 reports!
+pytrends.build_payload(
+    ["shopify", "wix", "squarespace", "woocommerce", "webflow", "bigcommerce", "magento"],
+    timeframe="today 12-m",
+    geo="US",
+)
+print(pytrends.interest_over_time())                 # Unified 0-100 ranking across all 7 brands!
+print(pytrends.interest_by_region(resolution="DMA")) # All 210 US Metro Areas
+print(pytrends.trending_searches(pn="US", hours=24)) # Up to 480+ real-time surging searches + volume
 ```
 
 ## 6 Ready-to-Import n8n Workflow Templates

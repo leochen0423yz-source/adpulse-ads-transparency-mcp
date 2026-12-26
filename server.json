@@ -1,0 +1,29 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "name": "io.github.leochen0423yz-source/adpulse-mcp",
+  "description": "Google Ads Transparency, LinkedIn Ad Library & Google Trends MCP Server (7 tools, <1s Standby API).",
+  "repository": {
+    "url": "https://github.com/leochen0423yz-source/adpulse-ads-transparency-mcp",
+    "source": "github"
+  },
+  "version": "1.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "adpulse-mcp",
+      "version": "1.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "APIFY_TOKEN",
+          "description": "Apify API Token (includes $5/month free credit at https://console.apify.com/settings/integrations)",
+          "isRequired": true,
+          "format": "string",
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

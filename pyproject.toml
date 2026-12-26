@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pytrends-adpulse"
-version = "1.1.0"
+version = "1.1.1"
 description = "Drop-in pandas.DataFrame replacement for archived pytrends (fixes Google Trends HTTP 429, breaks 5-keyword limit up to 50 terms, adds 210 US DMA Metros, City coordinates & 480+ live Trending Now surges via AdPulse <1s Standby API)."
 readme = "README.md"
 requires-python = ">=3.8"

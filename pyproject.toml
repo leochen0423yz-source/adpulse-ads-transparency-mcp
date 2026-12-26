@@ -13,9 +13,9 @@ authors = [
   { name = "AdPulse", email = "leochen0423yz@gmail.com" }
 ]
 keywords = ["google-trends", "pytrends", "trending-searches", "seo", "mcp", "apify", "adpulse"]
-
-[project.optional-dependencies]
-pandas = ["pandas>=1.5.0"]
+dependencies = [
+  "pandas>=1.5.0"
+]
 
 [project.urls]
 Homepage = "https://apify.com/adpulse/google-trends-fast-scraper"

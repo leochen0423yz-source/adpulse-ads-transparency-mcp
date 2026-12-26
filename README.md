@@ -1,6 +1,6 @@
 # AdPulse — Google Ads, LinkedIn Ads & Google Trends MCP Server + 6 n8n Templates
 
-[![leochen0423yz-source/adpulse-ads-transparency-mcp MCP server](https://glama.ai/mcp/servers/leochen0423yz-source/adpulse-ads-transparency-mcp/badges/score.svg)](https://glama.ai/mcp/servers/leochen0423yz-source/adpulse-ads-transparency-mcp) [![npm adpulse-mcp](https://img.shields.io/npm/v/adpulse-mcp?label=npm%20adpulse-mcp&color=cb3837)](https://www.npmjs.com/package/adpulse-mcp) [![npm n8n-nodes-adpulse](https://img.shields.io/npm/v/n8n-nodes-adpulse?label=n8n%20community%20node&color=ea4b71)](https://www.npmjs.com/package/n8n-nodes-adpulse)
+[![leochen0423yz-source/adpulse-ads-transparency-mcp MCP server](https://glama.ai/mcp/servers/leochen0423yz-source/adpulse-ads-transparency-mcp/badges/score.svg)](https://glama.ai/mcp/servers/leochen0423yz-source/adpulse-ads-transparency-mcp) [![npm adpulse-mcp](https://img.shields.io/npm/v/adpulse-mcp?label=npm%20adpulse-mcp&color=cb3837)](https://www.npmjs.com/package/adpulse-mcp) [![npm n8n-nodes-adpulse](https://img.shields.io/npm/v/n8n-nodes-adpulse?label=n8n%20community%20node&color=ea4b71)](https://www.npmjs.com/package/n8n-nodes-adpulse) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/leochen0423yz-source/adpulse-ads-transparency-mcp/blob/main/notebooks/AdPulse_Google_Trends_and_Competitor_Ads_Colab.ipynb)
 
 Lightweight, pure-HTTP **7-Tool Marketing & Ad Intelligence MCP Server** ([`adpulse-mcp` on npm](https://www.npmjs.com/package/adpulse-mcp)), **Official n8n Community Node** ([`n8n-nodes-adpulse` on npm](https://www.npmjs.com/package/n8n-nodes-adpulse)), **Drop-In Python `pytrends` Replacement** (`pandas.DataFrame` compatible), and **6 ready-to-import n8n workflow templates** for **Claude Desktop, Cursor, VS Code Copilot, Windsurf, n8n, Make, and LangChain**.
 
@@ -55,6 +55,8 @@ npm install
 
 ## Drop-In Python `pytrends` Replacement (Fix `HTTP 429 TooManyRequestsError` in 1 Line)
 
+- **1-Click Interactive Demo**: [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/leochen0423yz-source/adpulse-ads-transparency-mcp/blob/main/notebooks/AdPulse_Google_Trends_and_Competitor_Ads_Colab.ipynb)
+
 Is your Python pipeline broken because archived `pytrends` throws `TooManyRequestsError: The request failed: Google returned a response with code 429`? Install `pytrends-adpulse` directly via `pip` — returns true **`pandas.DataFrame`s** just like `pytrends`, runs on a `<1s` warm Standby HTTP API (zero browser), breaks Google's 5-term cap up to **50 keywords on one `0–100` scale**, supports **210 US Metro (`DMA`) & City coordinates**, and fetches **480+ live Trending Now surges**:
 
 ```bash
@@ -77,7 +79,7 @@ print(pytrends.trending_searches(pn="US", hours=24)) # Up to 480+ real-time surg
 
 ## Official n8n Community Node (`n8n-nodes-adpulse`) + 6 Workflow Templates
 
-Install the native node in any self-hosted **n8n** instance in 10 seconds (** usable directly as an n8n AI Agent Tool!**):
+Install the native node in any self-hosted **n8n** instance in 10 seconds (**usable directly as an n8n AI Agent Tool!**):
 1. Open **Settings -> Community Nodes -> Install**
 2. Enter **`n8n-nodes-adpulse`** ([view on npm](https://www.npmjs.com/package/n8n-nodes-adpulse)) and click **Install**
 

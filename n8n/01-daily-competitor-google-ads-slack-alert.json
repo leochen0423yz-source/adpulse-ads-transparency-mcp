@@ -1,0 +1,100 @@
+{
+  "name": "Daily Competitor New Google Ads Alert to Slack (Watch Mode, $0 Dedup)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Daily Competitor Google Ads Alert (Watch Mode — $0 Dedup)\n\n### Setup (2 minutes)\n1. Create a free [Apify account](https://apify.com/adpulse/google-ads-transparency-fast-scraper) and copy your API token.\n2. In **Scrape ONLY New Google Ads**, add an HTTP Header Auth credential: Header Name = `Authorization`, Value = `Bearer YOUR_APIFY_TOKEN`.\n3. Replace `targets` with your competitor domains or brand names (e.g. `[\"hubspot.com\", \"Nike\"]`) and choose your Slack channel.\n\n**Why Watch Mode?** `onlyNewAds: true` remembers every seen creative ID in a persistent Key-Value Store and skips them BEFORE charging — you only pay for brand-new ads.",
+        "height": 260,
+        "width": 520,
+        "color": 4
+      },
+      "id": "sticky-setup-0",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [200, 10]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "days", "daysInterval": 1, "triggerAtHour": 9 }]
+        }
+      },
+      "id": "schedule-trigger-1",
+      "name": "Daily 9 AM Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/adpulse~google-ads-transparency-fast-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"targets\": [\"allbirds.com\", \"nike.com\", \"shopify.com\"],\n  \"region\": \"US\",\n  \"maxAdsPerTarget\": 25,\n  \"onlyNewAds\": true,\n  \"monitorStoreName\": \"n8n-competitor-gads-watch\",\n  \"includeDetails\": true,\n  \"includeAdText\": true\n}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "apify-watch-run-2",
+      "name": "Scrape ONLY New Google Ads (Apify Watch Mode)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300],
+      "notes": "Set HTTP Header Auth: Name = Authorization, Value = Bearer YOUR_APIFY_TOKEN. Watch Mode skips previously seen ads at $0."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "conditions": [
+            {
+              "leftValue": "={{ $json.creativeId }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty" }
+            }
+          ]
+        }
+      },
+      "id": "filter-new-ads-3",
+      "name": "Only Continue If New Ads Found",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [740, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n  const ad = item.json;\n  const lines = [\n    `*New ${ad.format || 'Google'} Ad — ${ad.advertiserName || ad.queryTarget}*`,\n    ad.headline ? `• *Headline:* ${ad.headline}` : null,\n    ad.youtubeTitle ? `• *YouTube Title:* ${ad.youtubeTitle}` : null,\n    ad.cleanLandingUrl ? `• *Landing Page:* ${ad.cleanLandingUrl}` : null,\n    ad.utmCampaign ? `• *UTM Campaign:* \\`${ad.utmCampaign}\\` (${ad.utmSource || ''}/${ad.utmMedium || ''})` : null,\n    (ad.trackingStackSignals && ad.trackingStackSignals.length) ? `• *Stack:* ${ad.trackingStackSignals.join(', ')}` : null,\n    ad.youtubeUrl ? `• *Watch Video:* ${ad.youtubeUrl}` : null,\n    `• *View in Transparency Center:* ${ad.transparencyUrl}`\n  ].filter(Boolean);\n  return { json: { text: lines.join('\\n'), creativeId: ad.creativeId, previewImageUrl: ad.previewImageUrl } };\n});"
+      },
+      "id": "format-slack-4",
+      "name": "Format Slack Ad Intelligence Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [980, 280]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": { "__rl": true, "mode": "name", "value": "#competitor-ads" },
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "slack-post-5",
+      "name": "Send Alert to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1220, 280]
+    }
+  ],
+  "connections": {
+    "Daily 9 AM Trigger": { "main": [[{ "node": "Scrape ONLY New Google Ads (Apify Watch Mode)", "type": "main", "index": 0 }]] },
+    "Scrape ONLY New Google Ads (Apify Watch Mode)": { "main": [[{ "node": "Only Continue If New Ads Found", "type": "main", "index": 0 }]] },
+    "Only Continue If New Ads Found": { "main": [[{ "node": "Format Slack Ad Intelligence Alert", "type": "main", "index": 0 }]] },
+    "Format Slack Ad Intelligence Alert": { "main": [[{ "node": "Send Alert to Slack", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "description": "Monitor competitor Google Search, Shopping & YouTube ads daily using Apify adpulse/google-ads-transparency-fast-scraper in Watch Mode (onlyNewAds: true) so you pay $0 for previously seen ads."
+  }
+}

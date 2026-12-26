@@ -1,0 +1,88 @@
+{
+  "name": "Weekly AI Competitor Creative Strategy Brief (Evergreen Google & YouTube Ads)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Weekly AI Competitor Creative Strategy Brief (Evergreen Ads)\n\n### Setup (2 minutes)\n1. Get a free [Apify API token](https://apify.com/adpulse/google-ads-transparency-fast-scraper) and add HTTP Header Auth (`Authorization: Bearer YOUR_APIFY_TOKEN`) on the Fetch node.\n2. Connect your OpenAI (or Anthropic) credential on the AI node.\n3. Edit `targets` and `minActiveDays: 60` (filters out short-lived test ads to keep only proven evergreen winners; `compact: true` saves ~85% LLM tokens).",
+        "height": 240,
+        "width": 520,
+        "color": 6
+      },
+      "id": "sticky-setup-0",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [200, 10]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "weeks", "weeksInterval": 1, "triggerAtDay": [1], "triggerAtHour": 8 }]
+        }
+      },
+      "id": "weekly-trigger-1",
+      "name": "Every Monday 8 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/adpulse~google-ads-transparency-fast-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"targets\": [\"allbirds.com\", \"shopify.com\", \"hubspot.com\"],\n  \"region\": \"US\",\n  \"minActiveDays\": 60,\n  \"maxAdsPerTarget\": 15,\n  \"compact\": true,\n  \"includeDetails\": true,\n  \"includeAdText\": true\n}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "apify-evergreen-2",
+      "name": "Fetch Evergreen Winning Ads (60+ Days, Compact MCP Mode)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ads = $input.all().map(i => i.json);\nreturn [{ json: { count: ads.length, adsJson: JSON.stringify(ads, null, 2) } }];"
+      },
+      "id": "pack-prompt-3",
+      "name": "Pack Compact JSON for LLM",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 300]
+    },
+    {
+      "parameters": {
+        "modelId": { "__rl": true, "mode": "id", "value": "gpt-4o-mini" },
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a senior performance marketing creative strategist. Analyze the competitor evergreen Google & YouTube ads (running 60+ days) and deliver: (1) Top 3 recurring hooks/offers, (2) Unlisted YouTube naming/creative angle patterns, (3) Landing page & UTM funnel teardown, (4) 5 concrete ad concepts to test this week."
+            },
+            {
+              "role": "user",
+              "content": "=Analyze these {{ $json.count }} evergreen competitor Google Ads:\n\n{{ $json.adsJson }}"
+            }
+          ]
+        }
+      },
+      "id": "llm-brief-4",
+      "name": "Generate AI Creative Strategy Brief",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [1000, 300]
+    }
+  ],
+  "connections": {
+    "Every Monday 8 AM": { "main": [[{ "node": "Fetch Evergreen Winning Ads (60+ Days, Compact MCP Mode)", "type": "main", "index": 0 }]] },
+    "Fetch Evergreen Winning Ads (60+ Days, Compact MCP Mode)": { "main": [[{ "node": "Pack Compact JSON for LLM", "type": "main", "index": 0 }]] },
+    "Pack Compact JSON for LLM": { "main": [[{ "node": "Generate AI Creative Strategy Brief", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "meta": {
+    "description": "Automatically pull competitor evergreen Google & YouTube ads (active 60+ days) in compact MCP mode (~85% fewer LLM tokens) and generate an AI creative strategy brief every Monday."
+  }
+}

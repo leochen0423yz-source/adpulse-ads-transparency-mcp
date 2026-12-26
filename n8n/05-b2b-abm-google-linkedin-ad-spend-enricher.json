@@ -1,0 +1,79 @@
+{
+  "name": "B2B ABM Sales Enricher: Check Active Google Ads + LinkedIn Ads Spend per Prospect",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## B2B ABM Ad-Spend Qualifier (Google Ads + LinkedIn Ads)\n\n### Setup (2 minutes)\n1. Connect Google Sheets (`Prospects` tab with `company` and `domain` columns).\n2. Add Apify HTTP Header Auth (`Authorization: Bearer YOUR_APIFY_TOKEN`) on both enrichment nodes.\n3. Calls both [AdPulse Google Ads](https://apify.com/adpulse/google-ads-transparency-fast-scraper) and [AdPulse LinkedIn Ads](https://apify.com/adpulse/linkedin-ad-library-fast-scraper) in `resultType: \"advertisers\"` mode (~$1/1,000 checks) to flag high-budget B2B prospects running active paid acquisition.",
+        "height": 250,
+        "width": 560,
+        "color": 5
+      },
+      "id": "sticky-0",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 0]
+    },
+    {
+      "parameters": {},
+      "id": "manual-1",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [200, 320]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/adpulse~google-ads-transparency-fast-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"targets\":[\"hubspot.com\",\"shopify.com\",\"stripe.com\"],\"resultType\":\"advertisers\",\"region\":\"US\"}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "google-lead-2",
+      "name": "Check Google Ads Spend (B2B Mode)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 240]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/adpulse~linkedin-ad-library-fast-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"accountOwners\":[\"HubSpot\",\"Shopify\",\"Stripe\"],\"resultType\":\"advertisers\",\"countries\":\"US\"}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "linkedin-lead-3",
+      "name": "Check LinkedIn Ads Spend (B2B Mode)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 420]
+    },
+    {
+      "parameters": { "mode": "append" },
+      "id": "merge-4",
+      "name": "Combine Channel Signals",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [740, 320]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[
+        { "node": "Check Google Ads Spend (B2B Mode)", "type": "main", "index": 0 },
+        { "node": "Check LinkedIn Ads Spend (B2B Mode)", "type": "main", "index": 0 }
+      ]]
+    },
+    "Check Google Ads Spend (B2B Mode)": { "main": [[{ "node": "Combine Channel Signals", "type": "main", "index": 0 }]] },
+    "Check LinkedIn Ads Spend (B2B Mode)": { "main": [[{ "node": "Combine Channel Signals", "type": "main", "index": 1 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

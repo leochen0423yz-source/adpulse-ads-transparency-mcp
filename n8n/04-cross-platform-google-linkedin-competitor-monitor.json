@@ -1,0 +1,106 @@
+{
+  "name": "Cross-Platform Daily Competitor Ad Spy: Google Ads + LinkedIn Ads -> Slack (Watch Mode)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Cross-Platform Competitor Ad Spy (Google + LinkedIn -> Slack)\n\n### Setup (2 minutes)\n1. Get a free Apify API token ([Google Ads Actor](https://apify.com/adpulse/google-ads-transparency-fast-scraper) & [LinkedIn Ads Actor](https://apify.com/adpulse/linkedin-ad-library-fast-scraper)).\n2. Add HTTP Header Auth (`Authorization: Bearer YOUR_APIFY_TOKEN`) to both HTTP Request nodes.\n3. Both nodes run in **Watch Mode (`onlyNewAds: true`)** so previously seen ads are skipped at `$0.00` — Slack only receives brand-new competitor launches across Google Search, YouTube, Shopping, and LinkedIn!",
+        "height": 260,
+        "width": 560,
+        "color": 4
+      },
+      "id": "sticky-0",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 0]
+    },
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "days", "daysInterval": 1, "triggerAtHour": 9 }] }
+      },
+      "id": "trigger-1",
+      "name": "Daily 9 AM Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 340]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/adpulse~google-ads-transparency-fast-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"targets\": [\"hubspot.com\", \"shopify.com\"],\n  \"region\": \"US\",\n  \"maxAdsPerTarget\": 20,\n  \"onlyNewAds\": true,\n  \"monitorStoreName\": \"cross-channel-gads-watch\",\n  \"compact\": true\n}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "google-watch-2",
+      "name": "Watch New Google & YouTube Ads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/adpulse~linkedin-ad-library-fast-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"accountOwners\": [\"HubSpot\", \"Shopify\"],\n  \"countries\": \"US\",\n  \"maxAdsPerTarget\": 20,\n  \"onlyNewAds\": true,\n  \"monitorStoreName\": \"cross-channel-liads-watch\",\n  \"compact\": true\n}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "linkedin-watch-3",
+      "name": "Watch New LinkedIn B2B Ads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 440]
+    },
+    {
+      "parameters": { "mode": "append" },
+      "id": "merge-4",
+      "name": "Merge Google + LinkedIn New Ads",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [720, 340]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().filter(i => i.json.creativeId || i.json.adId).map(i => {\n  const a = i.json;\n  const channel = a.adId ? 'LinkedIn' : 'Google';\n  const url = a.adUrl || a.transparencyUrl;\n  return { json: { text: `*[${channel} New ${a.format || 'Ad'}]* ${a.advertiserName || a.queryTarget}\\n• Headline: ${a.headline || a.youtubeTitle || '(image/video)'}\\n• Landing: ${a.cleanLandingUrl || 'n/a'}\\n• Link: ${url}` } };\n});"
+      },
+      "id": "format-5",
+      "name": "Format Cross-Channel Slack Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [940, 340]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": { "__rl": true, "mode": "name", "value": "#competitor-ads" },
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "slack-6",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1160, 340]
+    }
+  ],
+  "connections": {
+    "Daily 9 AM Trigger": {
+      "main": [[
+        { "node": "Watch New Google & YouTube Ads", "type": "main", "index": 0 },
+        { "node": "Watch New LinkedIn B2B Ads", "type": "main", "index": 0 }
+      ]]
+    },
+    "Watch New Google & YouTube Ads": { "main": [[{ "node": "Merge Google + LinkedIn New Ads", "type": "main", "index": 0 }]] },
+    "Watch New LinkedIn B2B Ads": { "main": [[{ "node": "Merge Google + LinkedIn New Ads", "type": "main", "index": 1 }]] },
+    "Merge Google + LinkedIn New Ads": { "main": [[{ "node": "Format Cross-Channel Slack Alert", "type": "main", "index": 0 }]] },
+    "Format Cross-Channel Slack Alert": { "main": [[{ "node": "Post to Slack", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

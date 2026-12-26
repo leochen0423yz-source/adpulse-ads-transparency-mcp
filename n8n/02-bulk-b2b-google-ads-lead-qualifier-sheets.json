@@ -1,0 +1,93 @@
+{
+  "name": "Bulk B2B Lead Enrichment: Check Which Prospect Domains Run Google Ads",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Bulk B2B Lead Qualifier: Check Active Google Ads Spend\n\n### Setup (2 minutes)\n1. Connect your Google Sheets credential and point to a sheet (`Prospects`) with a `domain` column.\n2. Get a free [Apify API token](https://apify.com/adpulse/google-ads-transparency-fast-scraper) and add HTTP Header Auth (`Authorization: Bearer YOUR_APIFY_TOKEN`) on the HTTP Request node.\n3. Run once — the workflow checks all unique domains via `resultType: \"advertisers\"` (~$1.20/1,000 domains) and writes back `hasActiveGoogleAds`, `advertiserLegalName`, `advertiserCountry`, `advertiserVerified`, and `approxAdCountHigh`.",
+        "height": 250,
+        "width": 540,
+        "color": 5
+      },
+      "id": "sticky-setup-0",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [200, 10]
+    },
+    {
+      "parameters": {},
+      "id": "manual-trigger-1",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "documentId": { "__rl": true, "mode": "id", "value": "YOUR_GOOGLE_SHEET_ID" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "Prospects" },
+        "options": {}
+      },
+      "id": "sheets-read-2",
+      "name": "Read Prospect Domains from Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const domains = $input.all().map(i => i.json.domain).filter(Boolean);\nreturn [{ json: { targets: [...new Set(domains)] } }];"
+      },
+      "id": "batch-domains-3",
+      "name": "Collect Unique Domains",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/adpulse~google-ads-transparency-fast-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ targets: $json.targets, resultType: 'advertisers', region: 'US' }) }}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "apify-b2b-check-4",
+      "name": "Check Active Google Ads Spend (Apify B2B Mode)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 300],
+      "notes": "Uses resultType='advertisers' for ~$1.20/1,000 domains. Returns hasActiveGoogleAds, advertiserLegalName, advertiserCountry, advertiserVerified, approxAdCountLow/High."
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": { "__rl": true, "mode": "id", "value": "YOUR_GOOGLE_SHEET_ID" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "EnrichedLeads" },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": ["queryTarget"]
+        },
+        "options": {}
+      },
+      "id": "sheets-write-5",
+      "name": "Write Active Advertiser Intelligence to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1160, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": { "main": [[{ "node": "Read Prospect Domains from Google Sheets", "type": "main", "index": 0 }]] },
+    "Read Prospect Domains from Google Sheets": { "main": [[{ "node": "Collect Unique Domains", "type": "main", "index": 0 }]] },
+    "Collect Unique Domains": { "main": [[{ "node": "Check Active Google Ads Spend (Apify B2B Mode)", "type": "main", "index": 0 }]] },
+    "Check Active Google Ads Spend (Apify B2B Mode)": { "main": [[{ "node": "Write Active Advertiser Intelligence to Sheet", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "meta": {
+    "description": "Qualify B2B leads in bulk by checking whether prospect domains run active Google Ads, their verified legal entity, country, and active ad count (~$1.20/1,000 checks)."
+  }
+}

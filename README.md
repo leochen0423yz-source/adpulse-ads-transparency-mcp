@@ -1,6 +1,6 @@
 # AdPulse — Google Ads, LinkedIn Ads & Google Trends MCP Server + 6 n8n Templates
 
-[![leochen0423yz-source/adpulse-ads-transparency-mcp MCP server](https://glama.ai/mcp/servers/leochen0423yz-source/adpulse-ads-transparency-mcp/badges/score.svg)](https://glama.ai/mcp/servers/leochen0423yz-source/adpulse-ads-transparency-mcp) [![npm adpulse-mcp](https://img.shields.io/npm/v/adpulse-mcp?label=npm%20adpulse-mcp&color=cb3837)](https://www.npmjs.com/package/adpulse-mcp) [![npm n8n-nodes-adpulse](https://img.shields.io/npm/v/n8n-nodes-adpulse?label=n8n%20community%20node&color=ea4b71)](https://www.npmjs.com/package/n8n-nodes-adpulse) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/leochen0423yz-source/adpulse-ads-transparency-mcp/blob/main/notebooks/AdPulse_Google_Trends_and_Competitor_Ads_Colab.ipynb)
+[![leochen0423yz-source/adpulse-ads-transparency-mcp MCP server](https://glama.ai/mcp/servers/leochen0423yz-source/adpulse-ads-transparency-mcp/badges/score.svg)](https://glama.ai/mcp/servers/leochen0423yz-source/adpulse-ads-transparency-mcp) [![AdPulse Remote MCP Connector](https://glama.ai/mcp/connectors/io.github.leochen0423yz-source/adpulse-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.leochen0423yz-source/adpulse-mcp) [![npm adpulse-mcp](https://img.shields.io/npm/v/adpulse-mcp?label=npm%20adpulse-mcp&color=cb3837)](https://www.npmjs.com/package/adpulse-mcp) [![npm n8n-nodes-adpulse](https://img.shields.io/npm/v/n8n-nodes-adpulse?label=n8n%20community%20node&color=ea4b71)](https://www.npmjs.com/package/n8n-nodes-adpulse) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/leochen0423yz-source/adpulse-ads-transparency-mcp/blob/main/notebooks/AdPulse_Google_Trends_and_Competitor_Ads_Colab.ipynb)
 
 Lightweight, pure-HTTP **7-Tool Marketing & Ad Intelligence MCP Server** ([`adpulse-mcp` on npm](https://www.npmjs.com/package/adpulse-mcp)), **Official n8n Community Node** ([`n8n-nodes-adpulse` on npm](https://www.npmjs.com/package/n8n-nodes-adpulse)), **Drop-In Python `pytrends` Replacement** (`pandas.DataFrame` compatible), and **6 ready-to-import n8n workflow templates** for **Claude Desktop, Cursor, VS Code Copilot, Windsurf, n8n, Make, and LangChain**.
 
@@ -12,8 +12,9 @@ Browse all 7 tools, check our automated security/quality score, or test the serv
   - **Google Ads**: [`adpulse/google-ads-transparency-fast-scraper`](https://apify.com/adpulse/google-ads-transparency-fast-scraper)
   - **LinkedIn Ads**: [`adpulse/linkedin-ad-library-fast-scraper`](https://apify.com/adpulse/linkedin-ad-library-fast-scraper)
   - **Google Trends & Trending Now**: [`adpulse/google-trends-fast-scraper`](https://apify.com/adpulse/google-trends-fast-scraper)
-- **Hosted Apify MCP Endpoint (All 3 Actors)**:
-  `https://mcp.apify.com/?actors=adpulse/google-ads-transparency-fast-scraper,adpulse/linkedin-ad-library-fast-scraper,adpulse/google-trends-fast-scraper`
+- **Hosted Apify Remote MCP Endpoint (Streamable HTTP, All 3 Actors)**:
+  `https://mcp.apify.com/?tools=adpulse/google-ads-transparency-fast-scraper,adpulse/linkedin-ad-library-fast-scraper,adpulse/google-trends-fast-scraper`
+  *(Glama Remote Connector: [io.github.leochen0423yz-source/adpulse-mcp](https://glama.ai/mcp/connectors/io.github.leochen0423yz-source/adpulse-mcp))*
 
 ## 7 MCP Tools Included
 
@@ -93,8 +94,8 @@ Or import any of the 6 ready-to-run workflow JSON templates in [`./n8n/`](./n8n/
 
 ## 1-Click Apify Example Templates (30 Live Presets)
 
-- **Google Ads Transparency (10 presets)**: [Browse all 10 templates](https://apify.com/adpulse/google-ads-transparency-fast-scraper)
-- **LinkedIn Ad Library (10 presets)**: [Browse all 10 templates](https://apify.com/adpulse/linkedin-ad-library-fast-scraper)
-- **Google Trends & Trending Now (10 presets)**: [Browse all 10 templates](https://apify.com/adpulse/google-trends-fast-scraper)
+- **Google Ads Transparency (10 presets)**: [Browse all 10 templates](https://apify.com/adpulse/google-ads-transparency-fast-scraper) (incl. [Competitor Landing Page, UTM & TripleWhale/Hyros Stack Spy](https://apify.com/adpulse/google-ads-transparency-fast-scraper/examples/saas-competitor-landing-page-utm-funnel-spy))
+- **LinkedIn Ad Library (10 presets)**: [Browse all 10 templates](https://apify.com/adpulse/linkedin-ad-library-fast-scraper) (incl. [LinkedIn Thought Leader & Sponsored Content Spy](https://apify.com/adpulse/linkedin-ad-library-fast-scraper/examples/linkedin-single-image-sponsored-content-spy) and [Carousel & PDF Lead-Magnet Scraper](https://apify.com/adpulse/linkedin-ad-library-fast-scraper/examples/linkedin-carousel-document-lead-magnet-ads))
+- **Google Trends & Trending Now (10 presets)**: [Browse all 10 templates](https://apify.com/adpulse/google-trends-fast-scraper) (incl. [`pytrends` Alternative: 10–50 Brand Unified Comparison (No 429)](https://apify.com/adpulse/google-trends-fast-scraper/examples/google-trends-multi-brand-10-term-comparison) and [US DMA Metro, City & Global Demand](https://apify.com/adpulse/google-trends-fast-scraper/examples/google-trends-multi-country-global-demand))
 
 *Disclaimer: Independent third-party tools reading publicly available Google Ads Transparency, LinkedIn Ad Library, and Google Trends data. Not affiliated with Google LLC or LinkedIn Corporation.*

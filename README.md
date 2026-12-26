@@ -1,6 +1,12 @@
 # AdPulse — Google Ads, LinkedIn Ads & Google Trends MCP Server + 6 n8n Templates
 
+[![leochen0423yz-source/adpulse-ads-transparency-mcp MCP server](https://glama.ai/mcp/servers/leochen0423yz-source/adpulse-ads-transparency-mcp/badges/score.svg)](https://glama.ai/mcp/servers/leochen0423yz-source/adpulse-ads-transparency-mcp)
+
 Lightweight, pure-HTTP **7-Tool Marketing & Ad Intelligence MCP Server** (`@modelcontextprotocol/sdk`), **6 ready-to-import n8n workflow templates**, and **30 1-click Apify templates** for **Claude Desktop, Cursor, Windsurf, n8n, Make, and LangChain**.
+
+## Try & Inspect on Glama
+
+Browse all 7 tools, check our automated security/quality score, or test the server online before installing via the [Glama MCP Server listing](https://glama.ai/mcp/servers/leochen0423yz-source/adpulse-ads-transparency-mcp) and [MCP Inspector](https://glama.ai/mcp/inspector).
 
 - **Apify Pure-HTTP Actor Suite (256 MB RAM, No Browser, No Login)**:
   - **Google Ads**: [`adpulse/google-ads-transparency-fast-scraper`](https://apify.com/adpulse/google-ads-transparency-fast-scraper)

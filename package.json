@@ -1,0 +1,33 @@
+{
+  "name": "adpulse-ads-transparency-mcp",
+  "version": "1.0.0",
+  "description": "Unified MCP server for Google Ads Transparency Center & LinkedIn Ad Library (5 tools: Search/Shopping/YouTube/LinkedIn ads, MP4 videos, unlisted YouTube titles, UTMs, EU DSA reach, Watch Mode & B2B lead check) powered by AdPulse Apify Actors.",
+  "type": "module",
+  "main": "src/index.js",
+  "bin": {
+    "adpulse-gads-mcp": "src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --check src/index.js"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "google-ads",
+    "ads-transparency",
+    "ad-intelligence",
+    "youtube-ads",
+    "competitor-analysis",
+    "apify",
+    "adpulse"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.24.2"
+  }
+}

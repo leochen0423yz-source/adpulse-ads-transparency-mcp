@@ -1,8 +1,8 @@
 # AdPulse — Google Ads, LinkedIn Ads & Google Trends MCP Server + 6 n8n Templates
 
-[![leochen0423yz-source/adpulse-ads-transparency-mcp MCP server](https://glama.ai/mcp/servers/leochen0423yz-source/adpulse-ads-transparency-mcp/badges/score.svg)](https://glama.ai/mcp/servers/leochen0423yz-source/adpulse-ads-transparency-mcp)
+[![leochen0423yz-source/adpulse-ads-transparency-mcp MCP server](https://glama.ai/mcp/servers/leochen0423yz-source/adpulse-ads-transparency-mcp/badges/score.svg)](https://glama.ai/mcp/servers/leochen0423yz-source/adpulse-ads-transparency-mcp) [![npm adpulse-mcp](https://img.shields.io/npm/v/adpulse-mcp?label=npm%20adpulse-mcp&color=cb3837)](https://www.npmjs.com/package/adpulse-mcp) [![npm n8n-nodes-adpulse](https://img.shields.io/npm/v/n8n-nodes-adpulse?label=n8n%20community%20node&color=ea4b71)](https://www.npmjs.com/package/n8n-nodes-adpulse)
 
-Lightweight, pure-HTTP **7-Tool Marketing & Ad Intelligence MCP Server** (`@modelcontextprotocol/sdk`), **6 ready-to-import n8n workflow templates**, and **30 1-click Apify templates** for **Claude Desktop, Cursor, Windsurf, n8n, Make, and LangChain**.
+Lightweight, pure-HTTP **7-Tool Marketing & Ad Intelligence MCP Server** ([`adpulse-mcp` on npm](https://www.npmjs.com/package/adpulse-mcp)), **Official n8n Community Node** ([`n8n-nodes-adpulse` on npm](https://www.npmjs.com/package/n8n-nodes-adpulse)), **Drop-In Python `pytrends` Replacement** (`pandas.DataFrame` compatible), and **6 ready-to-import n8n workflow templates** for **Claude Desktop, Cursor, VS Code Copilot, Windsurf, n8n, Make, and LangChain**.
 
 ## Try & Inspect on Glama
 
@@ -53,12 +53,16 @@ cd adpulse-ads-transparency-mcp
 npm install
 ```
 
-## Drop-In Python `pytrends` Replacement (Fix `HTTP 429 TooManyRequestsError` in 3 Lines)
+## Drop-In Python `pytrends` Replacement (Fix `HTTP 429 TooManyRequestsError` in 1 Line)
 
-Is your Python pipeline broken because archived `pytrends` throws `TooManyRequestsError: The request failed: Google returned a response with code 429`? Use [`python/pytrends_adpulse.py`](./python/pytrends_adpulse.py) — zero headless browser, `<1s` warm Standby API, automatic NID-cookie + proxy failover, **2–50 keyword unified `0–100` comparison** (breaks Google's 5-term cap!), **210 US Metro (`DMA`) & City coordinates**, and **480+ live Trending Now surges**:
+Is your Python pipeline broken because archived `pytrends` throws `TooManyRequestsError: The request failed: Google returned a response with code 429`? Install `pytrends-adpulse` directly via `pip` — returns true **`pandas.DataFrame`s** just like `pytrends`, runs on a `<1s` warm Standby HTTP API (zero browser), breaks Google's 5-term cap up to **50 keywords on one `0–100` scale**, supports **210 US Metro (`DMA`) & City coordinates**, and fetches **480+ live Trending Now surges**:
+
+```bash
+pip install "git+https://github.com/leochen0423yz-source/adpulse-ads-transparency-mcp.git"
+```
 
 ```python
-from python.pytrends_adpulse import AdPulseTrendReq as TrendReq
+from pytrends_adpulse import TrendReq  # Drop-in replacement for: from pytrends.request import TrendReq
 
 pytrends = TrendReq(apify_token="YOUR_APIFY_TOKEN")  # $5/mo free Apify credit covers ~2,700 reports!
 pytrends.build_payload(
@@ -66,14 +70,18 @@ pytrends.build_payload(
     timeframe="today 12-m",
     geo="US",
 )
-print(pytrends.interest_over_time())                 # Unified 0-100 ranking across all 7 brands!
-print(pytrends.interest_by_region(resolution="DMA")) # All 210 US Metro Areas
+print(pytrends.interest_over_time().head())          # pandas.DataFrame across all 7 brands!
+print(pytrends.interest_by_region(resolution="DMA")) # pandas.DataFrame of all 210 US Metro Areas
 print(pytrends.trending_searches(pn="US", hours=24)) # Up to 480+ real-time surging searches + volume
 ```
 
-## 6 Ready-to-Import n8n Workflow Templates
+## Official n8n Community Node (`n8n-nodes-adpulse`) + 6 Workflow Templates
 
-Located in [`./n8n/`](./n8n/) (every template includes built-in canvas setup sticky notes):
+Install the native node in any self-hosted **n8n** instance in 10 seconds (** usable directly as an n8n AI Agent Tool!**):
+1. Open **Settings -> Community Nodes -> Install**
+2. Enter **`n8n-nodes-adpulse`** ([view on npm](https://www.npmjs.com/package/n8n-nodes-adpulse)) and click **Install**
+
+Or import any of the 6 ready-to-run workflow JSON templates in [`./n8n/`](./n8n/) (every template includes built-in canvas setup sticky notes):
 1. **Daily Competitor New Google Ads → Slack Alert** (`n8n/01-daily-competitor-google-ads-slack-alert.json`) — Watch Mode (`onlyNewAds: true`, `$0` dedup).
 2. **Bulk B2B Google Ads Lead Qualifier → Google Sheets** (`n8n/02-bulk-b2b-google-ads-lead-qualifier-sheets.json`).
 3. **Weekly AI Competitor Creative Strategy Brief** (`n8n/03-ai-competitor-ad-creative-brief-agent.json`).

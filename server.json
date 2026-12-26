@@ -1,26 +1,23 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
-  "name": "io.github.leochen0423yz-source/adpulse-mcp",
-  "description": "Google Ads Transparency, LinkedIn Ad Library & Google Trends MCP Server (7 tools, <1s Standby API).",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.leochen0423yz-source/adpulse-ads-transparency-mcp",
+  "title": "AdPulse — Google Ads, LinkedIn Ads & Google Trends",
+  "description": "Google Ads Transparency, LinkedIn Ad Library & Google Trends MCP Server (<1s Standby HTTP API).",
+  "version": "1.1.0",
+  "websiteUrl": "https://apify.com/adpulse",
   "repository": {
     "url": "https://github.com/leochen0423yz-source/adpulse-ads-transparency-mcp",
     "source": "github"
   },
-  "version": "1.1.0",
-  "packages": [
+  "remotes": [
     {
-      "registryType": "npm",
-      "identifier": "adpulse-mcp",
-      "version": "1.1.0",
-      "transport": {
-        "type": "stdio"
-      },
-      "environmentVariables": [
+      "type": "streamable-http",
+      "url": "https://mcp.apify.com/?actors=adpulse/google-ads-transparency-fast-scraper,adpulse/linkedin-ad-library-fast-scraper,adpulse/google-trends-fast-scraper",
+      "headers": [
         {
-          "name": "APIFY_TOKEN",
-          "description": "Apify API Token (includes $5/month free credit at https://console.apify.com/settings/integrations)",
+          "name": "Authorization",
+          "description": "Bearer YOUR_APIFY_TOKEN (includes $5/month free credit at https://console.apify.com/settings/integrations)",
           "isRequired": true,
-          "format": "string",
           "isSecret": true
         }
       ]

@@ -1,0 +1,43 @@
+name: Publish npm Packages (OIDC Trusted Publishing)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Which package to publish via OIDC Trusted Publishing'
+        required: true
+        default: 'adpulse-mcp'
+        type: choice
+        options:
+          - adpulse-mcp
+          - n8n-nodes-adpulse
+          - both
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Upgrade npm for native OIDC Trusted Publishing
+        run: npm install -g npm@latest
+
+      - name: Publish adpulse-mcp (OIDC + Provenance)
+        if: ${{ inputs.target == 'adpulse-mcp' || inputs.target == 'both' }}
+        run: npm publish --provenance --access public
+
+      - name: Publish n8n-nodes-adpulse (OIDC + Provenance)
+        if: ${{ inputs.target == 'n8n-nodes-adpulse' || inputs.target == 'both' }}
+        working-directory: ./n8n-nodes-adpulse
+        run: npm publish --provenance --access public

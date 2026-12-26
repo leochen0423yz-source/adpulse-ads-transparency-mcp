@@ -1,0 +1,49 @@
+{
+  "name": "n8n-nodes-adpulse",
+  "version": "1.0.1",
+  "description": "Official n8n community node & AI Agent tool for AdPulse: scrape Google Ads Transparency Center, LinkedIn Ad Library, and Google Trends & Trending Now over <1s pure-HTTP Standby APIs (zero browser, Watch Mode $0 dedup, Breakout keywords, Thought Leader ads, MP4 videos, UTMs & B2B lead checks).",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "google-ads",
+    "ads-transparency",
+    "linkedin-ads",
+    "google-trends",
+    "competitor-analysis",
+    "lead-generation",
+    "ai-agent",
+    "apify",
+    "adpulse"
+  ],
+  "license": "MIT",
+  "homepage": "https://apify.com/adpulse",
+  "author": {
+    "name": "AdPulse",
+    "email": "leochen0423yz@gmail.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/leochen0423yz-source/adpulse-ads-transparency-mcp.git"
+  },
+  "main": "dist/nodes/AdPulse/AdPulse.node.js",
+  "scripts": {
+    "test": "node --test test/node.test.mjs"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/AdPulseApifyApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/AdPulse/AdPulse.node.js"
+    ]
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}

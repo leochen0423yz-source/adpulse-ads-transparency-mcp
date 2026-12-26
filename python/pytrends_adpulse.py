@@ -1,24 +1,39 @@
 """
 Drop-in Python replacement for archived/broken `pytrends` (`HTTP 429 TooManyRequestsError`).
 
-Usage (3-line migration from `from pytrends.request import TrendReq`):
-    from pytrends_adpulse import AdPulseTrendReq as TrendReq
+1-line install:
+    pip install "git+https://github.com/leochen0423yz-source/adpulse-ads-transparency-mcp.git"
+
+1-line migration from `from pytrends.request import TrendReq`:
+    from pytrends_adpulse import TrendReq
 
     pytrends = TrendReq(apify_token="YOUR_APIFY_TOKEN")
-    pytrends.build_payload(["shopify", "wix", "squarespace", "webflow", "bigcommerce", "magento"], timeframe="today 12-m", geo="US")
-    print(pytrends.interest_over_time())       # Breaks Google's 5-word limit up to 50 terms!
-    print(pytrends.trending_searches(pn="US")) # 480+ live Trending Now surges with exact search volume!
+    pytrends.build_payload(
+        ["shopify", "wix", "squarespace", "woocommerce", "webflow", "bigcommerce", "magento"],
+        timeframe="today 12-m",
+        geo="US",
+    )
+    df = pytrends.interest_over_time()                 # pandas.DataFrame across 2-50 terms!
+    dma_df = pytrends.interest_by_region("DMA")        # 210 US Metro Areas DataFrame
+    live_df = pytrends.trending_searches(pn="US")      # Up to 480+ live Trending Now surges
 """
 
 from __future__ import annotations
 import os
 import json
 import urllib.request
-import urllib.parse
 from typing import Any, Dict, List, Optional
 
+try:
+    import pandas as _pd  # type: ignore
+except ImportError:
+    _pd = None
+
 STANDBY_BASE = "https://adpulse--google-trends-fast-scraper.apify.actor"
-FALLBACK_SYNC_URL = "https://api.apify.com/v2/acts/adpulse~google-trends-fast-scraper/run-sync-get-dataset-items?memory=256&timeout=120"
+FALLBACK_SYNC_URL = (
+    "https://api.apify.com/v2/acts/adpulse~google-trends-fast-scraper/"
+    "run-sync-get-dataset-items?memory=256&timeout=120"
+)
 
 
 class AdPulseTrendReq:
@@ -30,11 +45,13 @@ class AdPulseTrendReq:
         tz: int = 0,
         apify_token: Optional[str] = None,
         timeout: int = 60,
+        as_dataframe: Optional[bool] = None,
         **_: Any,
     ) -> None:
         self.hl = hl
         self.tz = tz
         self.timeout = timeout
+        self.as_dataframe = (_pd is not None) if as_dataframe is None else bool(as_dataframe and _pd is not None)
         self.token = apify_token or os.environ.get("APIFY_TOKEN") or os.environ.get("APIFY_API_TOKEN")
         if not self.token:
             raise ValueError(
@@ -46,7 +63,7 @@ class AdPulseTrendReq:
         self.timeframe: str = "today 12-m"
         self.cat: int = 0
         self.gprop: str = "web"
-        self._last_reports: Optional[List[Dict[str, Any]]] = None
+        self.raw_items: List[Dict[str, Any]] = []
 
     def _call(self, payload: Dict[str, Any]) -> List[Dict[str, Any]]:
         data = json.dumps(payload).encode("utf-8")
@@ -81,9 +98,9 @@ class AdPulseTrendReq:
         self.timeframe = timeframe or "today 12-m"
         self.geo = geo if geo else "WORLDWIDE"
         self.gprop = gprop if gprop else "web"
-        self._last_reports = None
+        self.raw_items = []
 
-    def interest_over_time(self, compare: Optional[bool] = None) -> List[Dict[str, Any]]:
+    def interest_over_time(self, compare: Optional[bool] = None) -> Any:
         use_compare = (len(self.kw_list) >= 2) if compare is None else bool(compare)
         items = self._call(
             {
@@ -95,15 +112,44 @@ class AdPulseTrendReq:
                 "property": self.gprop,
             }
         )
-        self._last_reports = items
-        return items
+        self.raw_items = items
+        if not self.as_dataframe or _pd is None:
+            return items
+        if not items:
+            return _pd.DataFrame()
+
+        by_date: Dict[str, Dict[str, Any]] = {}
+        for it in items:
+            kw = it.get("keyword")
+            for pt in it.get("interestOverTime") or []:
+                dt = pt.get("date") or pt.get("formattedTime")
+                if not dt:
+                    continue
+                row = by_date.setdefault(dt, {"date": dt, "isPartial": bool(pt.get("isPartial", False))})
+                row[kw] = pt.get("value", 0)
+                if pt.get("isPartial"):
+                    row["isPartial"] = True
+
+        ordered_rows = [by_date[k] for k in sorted(by_date.keys())]
+        df = _pd.DataFrame(ordered_rows)
+        if df.empty:
+            return df
+        df["date"] = _pd.to_datetime(df["date"])
+        df = df.set_index("date")
+        cols = [kw for kw in self.kw_list if kw in df.columns] + [
+            c for c in df.columns if c not in self.kw_list and c != "isPartial"
+        ]
+        if "isPartial" in df.columns:
+            cols.append("isPartial")
+        return df[cols].fillna(0)
 
     def interest_by_region(
         self,
         resolution: str = "REGION",
         inc_low_vol: bool = True,
-        inc_geo_code: bool = True,
-    ) -> Dict[str, List[Dict[str, Any]]]:
+        inc_geo_code: bool = False,
+    ) -> Any:
+        res_upper = (resolution or "REGION").upper()
         items = self._call(
             {
                 "mode": "keyword",
@@ -112,15 +158,45 @@ class AdPulseTrendReq:
                 "timeRange": self.timeframe,
                 "category": self.cat,
                 "property": self.gprop,
-                "regionResolution": resolution.upper(),
+                "regionResolution": res_upper,
+                "includeCities": res_upper == "CITY",
             }
         )
-        self._last_reports = items
-        return {it["keyword"]: it.get("interestByRegion", []) for it in items}
+        self.raw_items = items
+        if not self.as_dataframe or _pd is None:
+            return {it["keyword"]: it.get("interestByRegion", []) for it in items}
+        if not items:
+            return _pd.DataFrame()
 
-    def related_queries(self) -> Dict[str, Dict[str, List[Dict[str, Any]]]]:
-        items = self._last_reports
-        if not items or items[0].get("recordType") != "keyword":
+        by_geo: Dict[str, Dict[str, Any]] = {}
+        for it in items:
+            kw = it.get("keyword")
+            regions = (
+                it.get("interestByCity")
+                if res_upper == "CITY" and it.get("interestByCity")
+                else it.get("interestByRegion") or []
+            )
+            for rg in regions:
+                val = rg.get("value", 0) or 0
+                if not inc_low_vol and val <= 0:
+                    continue
+                gname = rg.get("geoName") or rg.get("geoCode") or "Unknown"
+                row = by_geo.setdefault(gname, {"geoName": gname})
+                if inc_geo_code and rg.get("geoCode"):
+                    row["geoCode"] = rg["geoCode"]
+                if rg.get("lat") is not None and rg.get("lng") is not None:
+                    row["lat"] = rg["lat"]
+                    row["lng"] = rg["lng"]
+                row[kw] = val
+
+        df = _pd.DataFrame(list(by_geo.values()))
+        if df.empty:
+            return df
+        return df.set_index("geoName").fillna(0)
+
+    def related_queries(self) -> Dict[str, Dict[str, Any]]:
+        items = self.raw_items
+        if not items or items[0].get("recordType") == "compare":
             items = self._call(
                 {
                     "mode": "keyword",
@@ -131,25 +207,41 @@ class AdPulseTrendReq:
                     "property": self.gprop,
                 }
             )
-            self._last_reports = items
-        return {
-            it["keyword"]: {
-                "top": it.get("relatedQueriesTop", []),
-                "rising": it.get("relatedQueriesRising", []),
-            }
-            for it in items
-        }
+            self.raw_items = items
+
+        out: Dict[str, Dict[str, Any]] = {}
+        for it in items:
+            top = it.get("relatedQueriesTop") or []
+            rising = it.get("relatedQueriesRising") or []
+            if self.as_dataframe and _pd is not None:
+                out[it["keyword"]] = {
+                    "top": _pd.DataFrame(top) if top else None,
+                    "rising": _pd.DataFrame(rising) if rising else None,
+                }
+            else:
+                out[it["keyword"]] = {"top": top, "rising": rising}
+        return out
 
     def trending_searches(
         self,
-        pn: str = "US",
+        pn: str = "united_states",
         hours: int = 24,
         max_trends: int = 50,
         only_new: bool = False,
-    ) -> List[Dict[str, Any]]:
-        iso_map = {"united_states": "US", "united_kingdom": "GB", "germany": "DE", "japan": "JP", "india": "IN", "brazil": "BR"}
+    ) -> Any:
+        iso_map = {
+            "united_states": "US",
+            "united_kingdom": "GB",
+            "germany": "DE",
+            "france": "FR",
+            "canada": "CA",
+            "australia": "AU",
+            "japan": "JP",
+            "india": "IN",
+            "brazil": "BR",
+        }
         geo = iso_map.get(pn.lower(), pn.upper())
-        return self._call(
+        items = self._call(
             {
                 "mode": "trending",
                 "geo": geo,
@@ -158,3 +250,25 @@ class AdPulseTrendReq:
                 "onlyNewTrends": only_new,
             }
         )
+        self.raw_items = items
+        if not self.as_dataframe or _pd is None:
+            return items
+        if not items:
+            return _pd.DataFrame()
+        rows = [
+            {
+                0: it.get("query"),
+                "query": it.get("query"),
+                "searchVolume": it.get("searchVolume"),
+                "searchVolumeText": it.get("searchVolumeText"),
+                "surgePercent": it.get("surgePercent"),
+                "relatedQueries": it.get("relatedQueries") or [],
+                "newsUrl": (it.get("newsArticles") or [{}])[0].get("url") if it.get("newsArticles") else None,
+            }
+            for it in items
+        ]
+        return _pd.DataFrame(rows)
+
+
+TrendReq = AdPulseTrendReq
+__all__ = ["TrendReq", "AdPulseTrendReq"]

@@ -21,6 +21,7 @@ Drop-in Python replacement for archived/broken `pytrends` (`HTTP 429 TooManyRequ
 from __future__ import annotations
 import os
 import json
+import urllib.error
 import urllib.request
 from typing import Any, Dict, List, Optional
 
@@ -70,7 +71,7 @@ class AdPulseTrendReq:
         headers = {
             "Authorization": f"Bearer {self.token}",
             "Content-Type": "application/json",
-            "User-Agent": "pytrends-adpulse/1.1.0",
+            "User-Agent": "pytrends-adpulse/1.1.1",
         }
         try:
             req = urllib.request.Request(f"{STANDBY_BASE}/run", data=data, headers=headers, method="POST")
@@ -78,6 +79,10 @@ class AdPulseTrendReq:
                 body = json.loads(resp.read().decode("utf-8"))
                 if isinstance(body, dict) and isinstance(body.get("items"), list):
                     return body["items"]
+        except urllib.error.HTTPError as http_err:
+            if 400 <= http_err.code < 500 and http_err.code not in (408, 429):
+                detail = http_err.read().decode("utf-8", "replace")[:400]
+                raise ValueError(f"AdPulse Standby HTTP {http_err.code}: {detail}") from http_err
         except Exception:
             pass
 
@@ -184,9 +189,12 @@ class AdPulseTrendReq:
                 row = by_geo.setdefault(gname, {"geoName": gname})
                 if inc_geo_code and rg.get("geoCode"):
                     row["geoCode"] = rg["geoCode"]
-                if rg.get("lat") is not None and rg.get("lng") is not None:
-                    row["lat"] = rg["lat"]
-                    row["lng"] = rg["lng"]
+                coords = rg.get("coordinates") or {}
+                lat = rg.get("lat") if rg.get("lat") is not None else coords.get("lat")
+                lng = rg.get("lng") if rg.get("lng") is not None else coords.get("lng")
+                if lat is not None and lng is not None:
+                    row["lat"] = lat
+                    row["lng"] = lng
                 row[kw] = val
 
         df = _pd.DataFrame(list(by_geo.values()))
@@ -260,8 +268,10 @@ class AdPulseTrendReq:
                 0: it.get("query"),
                 "query": it.get("query"),
                 "searchVolume": it.get("searchVolume"),
-                "searchVolumeText": it.get("searchVolumeText"),
+                "searchVolumeFormatted": it.get("searchVolumeFormatted") or it.get("searchVolumeText"),
+                "searchVolumeText": it.get("searchVolumeFormatted") or it.get("searchVolumeText"),
                 "surgePercent": it.get("surgePercent"),
+                "surgeFormatted": it.get("surgeFormatted"),
                 "relatedQueries": it.get("relatedQueries") or [],
                 "newsUrl": (it.get("newsArticles") or [{}])[0].get("url") if it.get("newsArticles") else None,
             }

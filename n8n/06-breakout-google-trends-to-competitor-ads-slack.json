@@ -32,7 +32,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\"mode\":\"trending\",\"geo\":\"US\",\"trendingHours\":24,\"minSearchVolume\":50000,\"maxTrends\":15,\"onlyNewTrends\":true,\"compact\":true}",
+        "jsonBody": "={\"mode\":\"trending\",\"geo\":\"US\",\"trendingHours\":\"24\",\"minSearchVolume\":50000,\"maxTrends\":15,\"onlyNewTrends\":true,\"compact\":true}",
         "options": { "timeout": 120000 }
       },
       "id": "trends-2",

@@ -31,6 +31,7 @@ except ImportError:
     _pd = None
 
 STANDBY_BASE = "https://adpulse--google-trends-fast-scraper.apify.actor"
+__version__ = "1.1.2"
 FALLBACK_SYNC_URL = (
     "https://api.apify.com/v2/acts/adpulse~google-trends-fast-scraper/"
     "run-sync-get-dataset-items?memory=256&timeout=120"
@@ -71,7 +72,7 @@ class AdPulseTrendReq:
         headers = {
             "Authorization": f"Bearer {self.token}",
             "Content-Type": "application/json",
-            "User-Agent": "pytrends-adpulse/1.1.1",
+            "User-Agent": f"pytrends-adpulse/{__version__}",
         }
         try:
             req = urllib.request.Request(f"{STANDBY_BASE}/run", data=data, headers=headers, method="POST")
@@ -230,6 +231,35 @@ class AdPulseTrendReq:
                 out[it["keyword"]] = {"top": top, "rising": rising}
         return out
 
+    def related_topics(self) -> Dict[str, Dict[str, Any]]:
+        """Drop-in replacement for `pytrends.related_topics()` returning top & rising topic DataFrames."""
+        items = self.raw_items
+        if not items or items[0].get("recordType") == "compare":
+            items = self._call(
+                {
+                    "mode": "keyword",
+                    "searchTerms": self.kw_list,
+                    "geo": self.geo,
+                    "timeRange": self.timeframe,
+                    "category": self.cat,
+                    "property": self.gprop,
+                }
+            )
+            self.raw_items = items
+
+        out: Dict[str, Dict[str, Any]] = {}
+        for it in items:
+            top = it.get("relatedTopicsTop") or []
+            rising = it.get("relatedTopicsRising") or []
+            if self.as_dataframe and _pd is not None:
+                out[it["keyword"]] = {
+                    "top": _pd.DataFrame(top) if top else None,
+                    "rising": _pd.DataFrame(rising) if rising else None,
+                }
+            else:
+                out[it["keyword"]] = {"top": top, "rising": rising}
+        return out
+
     def trending_searches(
         self,
         pn: str = "united_states",
@@ -279,6 +309,19 @@ class AdPulseTrendReq:
         ]
         return _pd.DataFrame(rows)
 
+    def realtime_trending_searches(
+        self,
+        pn: str = "US",
+        count: int = 50,
+        hours: int = 4,
+    ) -> Any:
+        """Drop-in replacement for broken `pytrends.realtime_trending_searches()` (4h live surges)."""
+        return self.trending_searches(pn=pn, hours=hours, max_trends=count)
+
+    def today_searches(self, pn: str = "US", max_trends: int = 50) -> Any:
+        """Drop-in replacement for `pytrends.today_searches()` (past 24h surging topics)."""
+        return self.trending_searches(pn=pn, hours=24, max_trends=max_trends)
+
 
 TrendReq = AdPulseTrendReq
-__all__ = ["TrendReq", "AdPulseTrendReq"]
+__all__ = ["TrendReq", "AdPulseTrendReq", "__version__"]

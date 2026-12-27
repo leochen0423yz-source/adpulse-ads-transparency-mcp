@@ -2,7 +2,8 @@ name: Publish pytrends-adpulse to PyPI (OIDC Trusted Publishing)
 
 on:
   workflow_dispatch:
-  # Re-enable `release: types: [published]` once PyPI OIDC Trusted Publisher is registered on pypi.org
+  release:
+    types: [published]
 
 jobs:
   build-and-publish-pypi:

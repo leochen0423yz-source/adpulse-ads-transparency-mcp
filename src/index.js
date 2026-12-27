@@ -81,7 +81,7 @@ async function runAdPulseActor(input, target = ACTORS.googleAds) {
 
 const server = new McpServer({
   name: 'adpulse-mcp',
-  version: '1.1.2'
+  version: '1.1.3'
 });
 
 server.tool(
@@ -209,9 +209,28 @@ server.tool(
     adFormat: z.enum(['ALL', 'SINGLE_IMAGE', 'VIDEO', 'CAROUSEL', 'DOCUMENT', 'TEXT']).default('ALL'),
     minActiveDays: z.number().int().min(0).max(3650).default(0),
     maxAdsPerTarget: z.number().int().min(1).max(100).default(15),
+    onlyNewAds: z
+      .boolean()
+      .default(false)
+      .describe('Watch Mode: skip previously seen ad IDs in Apify Key-Value Store at $0 cost.'),
+    monitorStoreName: z
+      .string()
+      .optional()
+      .describe('Optional named Apify Key-Value Store to isolate Watch Mode seen IDs per client or workflow.'),
     compact: z.boolean().default(true)
   },
-  async ({ accountOwners, companyIds, keywords, countries, adFormat, minActiveDays, maxAdsPerTarget, compact }) => {
+  async ({
+    accountOwners,
+    companyIds,
+    keywords,
+    countries,
+    adFormat,
+    minActiveDays,
+    maxAdsPerTarget,
+    onlyNewAds,
+    monitorStoreName,
+    compact
+  }) => {
     const items = await runAdPulseActor(
       {
         accountOwners,
@@ -221,6 +240,8 @@ server.tool(
         adFormat,
         minActiveDays,
         maxAdsPerTarget,
+        onlyNewAds,
+        ...(monitorStoreName ? { monitorStoreName } : {}),
         compact,
         includeDetails: true
       },
@@ -315,9 +336,13 @@ server.tool(
     minSearchVolume: z.number().int().min(0).default(0).describe('Filter trends with at least N searches (e.g. 50000).'),
     maxTrends: z.number().int().min(1).max(200).default(25),
     onlyNewTrends: z.boolean().default(false).describe('Watch Mode: skip previously seen trends at $0 cost.'),
+    monitorStoreName: z
+      .string()
+      .optional()
+      .describe('Optional named Apify Key-Value Store to isolate Watch Mode seen trends per workflow.'),
     compact: z.boolean().default(true)
   },
-  async ({ geo, trendingHours, minSearchVolume, maxTrends, onlyNewTrends, compact }) => {
+  async ({ geo, trendingHours, minSearchVolume, maxTrends, onlyNewTrends, monitorStoreName, compact }) => {
     const items = await runAdPulseActor(
       {
         mode: 'trending',
@@ -326,6 +351,7 @@ server.tool(
         minSearchVolume,
         maxTrends,
         onlyNewTrends,
+        ...(monitorStoreName ? { monitorStoreName } : {}),
         compact
       },
       ACTORS.googleTrends

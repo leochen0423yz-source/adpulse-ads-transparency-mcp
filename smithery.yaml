@@ -8,7 +8,7 @@ startCommand:
       apifyToken:
         type: string
         title: Apify API Token
-        description: Your Apify API token (https://console.apify.com/account/integrations)
+        description: Your Apify API token (https://console.apify.com/settings/integrations)
   commandFunction: |-
     (config) => ({
       command: 'node',

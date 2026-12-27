@@ -3,7 +3,7 @@
   "name": "io.github.leochen0423yz-source/adpulse-mcp",
   "title": "AdPulse — Google Ads, LinkedIn Ads & Google Trends",
   "description": "7-tool pure-HTTP MCP Server for Google Ads, LinkedIn Ad Library & Google Trends (<1s Standby API).",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "websiteUrl": "https://apify.com/adpulse",
   "repository": {
     "url": "https://github.com/leochen0423yz-source/adpulse-ads-transparency-mcp",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "adpulse-mcp",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "transport": {
         "type": "stdio"
       },

@@ -1,5 +1,7 @@
 'use strict';
 
+const { NodeApiError, NodeConnectionTypes, NodeOperationError } = require('n8n-workflow');
+
 const ENDPOINTS = {
   googleAds: {
     standbyUrl: 'https://adpulse--google-ads-transparency-fast-scraper.apify.actor/run',
@@ -40,8 +42,8 @@ class AdPulse {
       defaults: {
         name: 'AdPulse'
       },
-      inputs: ['main'],
-      outputs: ['main'],
+      inputs: [NodeConnectionTypes.Main],
+      outputs: [NodeConnectionTypes.Main],
       usableAsTool: true,
       credentials: [
         {
@@ -62,7 +64,6 @@ class AdPulse {
           ],
           default: 'googleAds'
         },
-        // Operations
         {
           displayName: 'Operation',
           name: 'operation',
@@ -74,13 +75,13 @@ class AdPulse {
               name: 'Search Competitor Ads',
               value: 'searchGoogleAds',
               description: 'Extract Search, YouTube, Shopping & Display ads with unwrapped UTMs, YouTube titles & EU reach',
-              action: 'Search Google competitor ads'
+              action: 'Search competitor ads'
             },
             {
               name: 'Check Domain Ad Spend (B2B Leads)',
               value: 'checkGoogleAdSpend',
               description: 'Bulk-check whether prospect domains actively run Google Ads',
-              action: 'Check domain Google Ads spend'
+              action: 'Check domain ad spend'
             }
           ],
           default: 'searchGoogleAds'
@@ -96,13 +97,13 @@ class AdPulse {
               name: 'Search B2B LinkedIn Ads',
               value: 'searchLinkedinAds',
               description: 'Extract B2B LinkedIn ads, Thought Leader posts, Carousels, PDFs, MP4 videos, UTMs & targeting',
-              action: 'Search B2B LinkedIn ads'
+              action: 'Search company ads'
             },
             {
               name: 'Check Company LinkedIn Ad Spend (ABM)',
               value: 'checkLinkedinAdSpend',
               description: 'Fast B2B ABM qualification: check active LinkedIn Ads & total ad count',
-              action: 'Check company LinkedIn Ads spend'
+              action: 'Check company ad spend'
             }
           ],
           default: 'searchLinkedinAds'
@@ -118,32 +119,31 @@ class AdPulse {
               name: 'Analyze Keyword Demand & Breakouts',
               value: 'analyzeKeywords',
               description: 'Timeline, State/Metro-DMA/City breakdown, momentum & Breakout (+5000%) queries',
-              action: 'Analyze Google Trends keyword demand'
+              action: 'Analyze keyword demand'
             },
             {
               name: 'Compare 2–50 Brands (Unified 0–100)',
               value: 'compareKeywords',
               description: 'Anchor-normalized multi-keyword comparison breaking Google 5-term cap',
-              action: 'Compare 2 to 50 keywords on Google Trends'
+              action: 'Compare multiple keywords'
             },
             {
               name: 'Get Real-Time Trending Now (480+ Surges)',
               value: 'getTrendingNow',
               description: 'Real-time surging Google searches with volume, surge %, news & Watch Mode',
-              action: 'Get real time Google Trending Now searches'
+              action: 'Get trending searches'
             }
           ],
           default: 'analyzeKeywords'
         },
-        // Google Ads Fields
         {
-          displayName: 'Targets (Brands, Domains, AR IDs, or URLs)',
+          displayName: 'Targets (Brands, Domains, Advertiser IDs, or URLs)',
           name: 'gadsTargets',
           type: 'string',
           required: true,
           default: 'shopify.com',
           placeholder: 'shopify.com, stripe.com, Nike',
-          description: 'Comma- or newline-separated brand names, domains, AR... Advertiser IDs, or Transparency URLs',
+          description: 'Comma- or newline-separated brand names, domains, advertiser IDs, or transparency URLs',
           displayOptions: { show: { resource: ['googleAds'] } }
         },
         {
@@ -173,22 +173,14 @@ class AdPulse {
           type: 'number',
           default: 0,
           description: 'Set to 30 or 60 to return only proven evergreen ads active at least N days',
-          displayOptions: {
-            show: {
-              operation: ['searchGoogleAds', 'searchLinkedinAds']
-            }
-          }
+          displayOptions: { show: { operation: ['searchGoogleAds', 'searchLinkedinAds'] } }
         },
         {
           displayName: 'Max Ads Per Target',
           name: 'maxAdsPerTarget',
           type: 'number',
           default: 20,
-          displayOptions: {
-            show: {
-              operation: ['searchGoogleAds', 'searchLinkedinAds']
-            }
-          }
+          displayOptions: { show: { operation: ['searchGoogleAds', 'searchLinkedinAds'] } }
         },
         {
           displayName: 'Watch Mode (Only New Ads, $0 Dedup)',
@@ -196,13 +188,8 @@ class AdPulse {
           type: 'boolean',
           default: false,
           description: 'Whether to skip previously seen ad IDs in Apify Key-Value Store at $0 charge',
-          displayOptions: {
-            show: {
-              operation: ['searchGoogleAds', 'searchLinkedinAds']
-            }
-          }
+          displayOptions: { show: { operation: ['searchGoogleAds', 'searchLinkedinAds'] } }
         },
-        // LinkedIn Fields
         {
           displayName: 'Company Names or Numeric IDs (Optional if Keywords Set)',
           name: 'liCompanies',
@@ -229,7 +216,6 @@ class AdPulse {
           description: 'ISO 2-letter country code (US, GB, DE, etc.) or ALL',
           displayOptions: { show: { resource: ['linkedinAds'] } }
         },
-        // Google Trends Fields
         {
           displayName: 'Search Terms / Keywords',
           name: 'trendsKeywords',
@@ -257,12 +243,12 @@ class AdPulse {
           name: 'trendsTimeRange',
           type: 'options',
           options: [
-            { name: 'Past 24 Hours (now 1-d)', value: 'now 1-d' },
-            { name: 'Past 7 Days (now 7-d)', value: 'now 7-d' },
-            { name: 'Past 30 Days (today 1-m)', value: 'today 1-m' },
-            { name: 'Past 90 Days (today 3-m)', value: 'today 3-m' },
-            { name: 'Past 12 Months (today 12-m)', value: 'today 12-m' },
-            { name: 'Past 5 Years (today 5-y)', value: 'today 5-y' }
+            { name: 'Past 12 Months', value: 'today 12-m' },
+            { name: 'Past 24 Hours', value: 'now 1-d' },
+            { name: 'Past 30 Days', value: 'today 1-m' },
+            { name: 'Past 5 Years', value: 'today 5-y' },
+            { name: 'Past 7 Days', value: 'now 7-d' },
+            { name: 'Past 90 Days', value: 'today 3-m' }
           ],
           default: 'today 12-m',
           displayOptions: {
@@ -278,10 +264,10 @@ class AdPulse {
           type: 'options',
           options: [
             { name: 'Auto (States / Countries)', value: 'AUTO' },
-            { name: 'Metro Area / DMA (210 US Metros)', value: 'DMA' },
             { name: 'City Level (Lat/Lng Coordinates)', value: 'CITY' },
-            { name: 'State / Region', value: 'REGION' },
-            { name: 'Country', value: 'COUNTRY' }
+            { name: 'Country', value: 'COUNTRY' },
+            { name: 'Metro Area / DMA (210 US Metros)', value: 'DMA' },
+            { name: 'State / Region', value: 'REGION' }
           ],
           default: 'AUTO',
           displayOptions: {
@@ -299,7 +285,7 @@ class AdPulse {
             { name: 'Past 4 Hours', value: '4' },
             { name: 'Past 24 Hours', value: '24' },
             { name: 'Past 48 Hours', value: '48' },
-            { name: 'Past 7 Days (168h)', value: '168' }
+            { name: 'Past 7 Days', value: '168' }
           ],
           default: '24',
           displayOptions: {
@@ -349,97 +335,115 @@ class AdPulse {
     const returnData = [];
 
     for (let i = 0; i < items.length; i++) {
-      try {
-        const resource = this.getNodeParameter('resource', i);
-        const operation = this.getNodeParameter('operation', i);
-        const compact = this.getNodeParameter('compact', i, false);
+      const resource = this.getNodeParameter('resource', i);
+      const operation = this.getNodeParameter('operation', i);
+      const compact = this.getNodeParameter('compact', i, false);
 
-        let endpoint = ENDPOINTS.googleAds;
-        let payload = {};
+      let endpoint = ENDPOINTS.googleAds;
+      let payload = {};
 
-        if (resource === 'googleAds') {
-          endpoint = ENDPOINTS.googleAds;
-          const targets = splitList(this.getNodeParameter('gadsTargets', i));
-          const region = this.getNodeParameter('gadsRegion', i, 'US');
-          if (operation === 'checkGoogleAdSpend') {
-            payload = { targets, region, resultType: 'advertisers' };
+      if (resource === 'googleAds') {
+        endpoint = ENDPOINTS.googleAds;
+        const targets = splitList(this.getNodeParameter('gadsTargets', i));
+        const region = this.getNodeParameter('gadsRegion', i, 'US');
+        if (operation === 'checkGoogleAdSpend') {
+          payload = { targets, region, resultType: 'advertisers' };
+        } else {
+          payload = {
+            targets,
+            region,
+            format: this.getNodeParameter('gadsFormat', i, 'ALL'),
+            minActiveDays: this.getNodeParameter('minActiveDays', i, 0),
+            maxAdsPerTarget: this.getNodeParameter('maxAdsPerTarget', i, 20),
+            onlyNewAds: this.getNodeParameter('onlyNewAds', i, false),
+            compact,
+            includeDetails: true,
+            includeAdText: true
+          };
+        }
+      } else if (resource === 'linkedinAds') {
+        endpoint = ENDPOINTS.linkedinAds;
+        const rawCompanies = splitList(this.getNodeParameter('liCompanies', i, ''));
+        const companyIds = rawCompanies.filter((c) => /^\d+$/.test(c));
+        const accountOwners = rawCompanies.filter((c) => !/^\d+$/.test(c));
+        const countries = this.getNodeParameter('liCountries', i, 'ALL');
+        if (operation === 'checkLinkedinAdSpend') {
+          if (accountOwners.length === 0 && companyIds.length === 0) {
+            const err = new NodeOperationError(
+              this.getNode(),
+              'Provide at least one Company Name or numeric Company ID for LinkedIn Ad Spend check.',
+              { itemIndex: i }
+            );
+            if (this.continueOnFail()) {
+              returnData.push({ json: { error: err.message }, pairedItem: { item: i } });
+              continue;
+            }
+            throw err;
+          }
+          payload = {
+            ...(accountOwners.length ? { accountOwners } : {}),
+            ...(companyIds.length ? { companyIds } : {}),
+            countries,
+            resultType: 'advertisers',
+            includeDetails: false
+          };
+        } else {
+          const keywords = splitList(this.getNodeParameter('liKeywords', i, ''));
+          if (accountOwners.length === 0 && companyIds.length === 0 && keywords.length === 0) {
+            const err = new NodeOperationError(
+              this.getNode(),
+              'Provide at least one Company Name/ID or Ad Keyword for LinkedIn Ads search.',
+              { itemIndex: i }
+            );
+            if (this.continueOnFail()) {
+              returnData.push({ json: { error: err.message }, pairedItem: { item: i } });
+              continue;
+            }
+            throw err;
+          }
+          payload = {
+            ...(accountOwners.length ? { accountOwners } : {}),
+            ...(companyIds.length ? { companyIds } : {}),
+            ...(keywords.length ? { keywords } : {}),
+            countries,
+            minActiveDays: this.getNodeParameter('minActiveDays', i, 0),
+            maxAdsPerTarget: this.getNodeParameter('maxAdsPerTarget', i, 20),
+            onlyNewAds: this.getNodeParameter('onlyNewAds', i, false),
+            compact,
+            includeDetails: true
+          };
+        }
+      } else if (resource === 'googleTrends') {
+        endpoint = ENDPOINTS.googleTrends;
+        const geo = this.getNodeParameter('trendsGeo', i, 'US');
+        if (operation === 'getTrendingNow') {
+          payload = {
+            mode: 'trending',
+            geo,
+            trendingHours: String(this.getNodeParameter('trendingHours', i, '24')),
+            maxTrends: this.getNodeParameter('maxTrends', i, 30),
+            onlyNewTrends: this.getNodeParameter('onlyNewTrends', i, false),
+            compact
+          };
+        } else {
+          const searchTerms = splitList(this.getNodeParameter('trendsKeywords', i));
+          const timeRange = this.getNodeParameter('trendsTimeRange', i, 'today 12-m');
+          if (operation === 'compareKeywords') {
+            payload = { mode: 'compare', searchTerms, geo, timeRange, compareTerms: true, compact };
           } else {
             payload = {
-              targets,
-              region,
-              format: this.getNodeParameter('gadsFormat', i, 'ALL'),
-              minActiveDays: this.getNodeParameter('minActiveDays', i, 0),
-              maxAdsPerTarget: this.getNodeParameter('maxAdsPerTarget', i, 20),
-              onlyNewAds: this.getNodeParameter('onlyNewAds', i, false),
-              compact,
-              includeDetails: true,
-              includeAdText: true
-            };
-          }
-        } else if (resource === 'linkedinAds') {
-          endpoint = ENDPOINTS.linkedinAds;
-          const rawCompanies = splitList(this.getNodeParameter('liCompanies', i, ''));
-          const companyIds = rawCompanies.filter((c) => /^\d+$/.test(c));
-          const accountOwners = rawCompanies.filter((c) => !/^\d+$/.test(c));
-          const countries = this.getNodeParameter('liCountries', i, 'ALL');
-          if (operation === 'checkLinkedinAdSpend') {
-            if (accountOwners.length === 0 && companyIds.length === 0) {
-              throw new Error('Provide at least one Company Name or numeric Company ID for LinkedIn Ad Spend check.');
-            }
-            payload = {
-              ...(accountOwners.length ? { accountOwners } : {}),
-              ...(companyIds.length ? { companyIds } : {}),
-              countries,
-              resultType: 'advertisers',
-              includeDetails: false
-            };
-          } else {
-            const keywords = splitList(this.getNodeParameter('liKeywords', i, ''));
-            if (accountOwners.length === 0 && companyIds.length === 0 && keywords.length === 0) {
-              throw new Error('Provide at least one Company Name/ID or Ad Keyword for LinkedIn Ads search.');
-            }
-            payload = {
-              ...(accountOwners.length ? { accountOwners } : {}),
-              ...(companyIds.length ? { companyIds } : {}),
-              ...(keywords.length ? { keywords } : {}),
-              countries,
-              minActiveDays: this.getNodeParameter('minActiveDays', i, 0),
-              maxAdsPerTarget: this.getNodeParameter('maxAdsPerTarget', i, 20),
-              onlyNewAds: this.getNodeParameter('onlyNewAds', i, false),
-              compact,
-              includeDetails: true
-            };
-          }
-        } else if (resource === 'googleTrends') {
-          endpoint = ENDPOINTS.googleTrends;
-          const geo = this.getNodeParameter('trendsGeo', i, 'US');
-          if (operation === 'getTrendingNow') {
-            payload = {
-              mode: 'trending',
+              mode: 'keyword',
+              searchTerms,
               geo,
-              trendingHours: String(this.getNodeParameter('trendingHours', i, '24')),
-              maxTrends: this.getNodeParameter('maxTrends', i, 30),
-              onlyNewTrends: this.getNodeParameter('onlyNewTrends', i, false),
+              timeRange,
+              regionResolution: this.getNodeParameter('regionResolution', i, 'AUTO'),
               compact
             };
-          } else {
-            const searchTerms = splitList(this.getNodeParameter('trendsKeywords', i));
-            const timeRange = this.getNodeParameter('trendsTimeRange', i, 'today 12-m');
-            if (operation === 'compareKeywords') {
-              payload = { mode: 'compare', searchTerms, geo, timeRange, compareTerms: true, compact };
-            } else {
-              payload = {
-                mode: 'keyword',
-                searchTerms,
-                geo,
-                timeRange,
-                regionResolution: this.getNodeParameter('regionResolution', i, 'AUTO'),
-                compact
-              };
-            }
           }
         }
+      }
 
+      try {
         let records = null;
         try {
           const sbResp = await this.helpers.httpRequestWithAuthentication.call(this, 'adPulseApifyApi', {
@@ -455,9 +459,8 @@ class AdPulse {
         } catch (sbErr) {
           const status = Number(sbErr?.httpCode || sbErr?.statusCode || sbErr?.response?.status || 0);
           if (status >= 400 && status < 500 && status !== 408 && status !== 429) {
-            throw sbErr;
+            throw new NodeApiError(this.getNode(), sbErr, { itemIndex: i });
           }
-          // Fallback cleanly to standard sync run endpoint on network/timeout/5xx
         }
 
         if (!records) {
@@ -479,7 +482,7 @@ class AdPulse {
           returnData.push({ json: { error: error.message }, pairedItem: { item: i } });
           continue;
         }
-        throw error;
+        throw new NodeApiError(this.getNode(), error, { itemIndex: i });
       }
     }
 

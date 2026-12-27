@@ -31,7 +31,7 @@ except ImportError:
     _pd = None
 
 STANDBY_BASE = "https://adpulse--google-trends-fast-scraper.apify.actor"
-__version__ = "1.1.2"
+__version__ = "1.1.3"
 FALLBACK_SYNC_URL = (
     "https://api.apify.com/v2/acts/adpulse~google-trends-fast-scraper/"
     "run-sync-get-dataset-items?memory=256&timeout=120"

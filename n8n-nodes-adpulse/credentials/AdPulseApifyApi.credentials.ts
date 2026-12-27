@@ -2,13 +2,16 @@ import type {
 	IAuthenticateGeneric,
 	ICredentialTestRequest,
 	ICredentialType,
+	Icon,
 	INodeProperties,
 } from 'n8n-workflow';
 
 export class AdPulseApifyApi implements ICredentialType {
 	name = 'adPulseApifyApi';
 
-	displayName = 'AdPulse (Apify API)';
+	displayName = 'AdPulse Apify API';
+
+	icon: Icon = 'file:adpulse.svg';
 
 	documentationUrl = 'https://apify.com/adpulse';
 

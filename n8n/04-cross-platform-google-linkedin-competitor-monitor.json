@@ -1,28 +1,61 @@
 {
-  "name": "Cross-Platform Daily Competitor Ad Spy: Google Ads + LinkedIn Ads -> Slack (Watch Mode)",
+  "name": "Cross-Platform Daily Competitor Ad Spy: Google Ads + LinkedIn Ads to Slack & Sheets",
   "nodes": [
     {
       "parameters": {
-        "content": "## Cross-Platform Competitor Ad Spy (Google + LinkedIn -> Slack)\n\n### Setup (2 minutes)\n1. Get a free Apify API token ([Google Ads Actor](https://apify.com/adpulse/google-ads-transparency-fast-scraper) & [LinkedIn Ads Actor](https://apify.com/adpulse/linkedin-ad-library-fast-scraper)).\n2. Add HTTP Header Auth (`Authorization: Bearer YOUR_APIFY_TOKEN`) to both HTTP Request nodes.\n3. Both nodes run in **Watch Mode (`onlyNewAds: true`)** so previously seen ads are skipped at `$0.00` — Slack only receives brand-new competitor launches across Google Search, YouTube, Shopping, and LinkedIn!",
-        "height": 260,
-        "width": 560,
+        "content": "## Cross-Platform Competitor Ad Watch (Google Ads + LinkedIn Ad Library -> Slack & Sheets)\n\n### What this workflow does\nMonitors your competitor watchlist every morning across **Google Ads Transparency Center** (Search, Shopping, Display, and YouTube video ads) and the **LinkedIn Ad Library** (B2B Sponsored Content, Executive Thought Leader ads, 720p MP4 video ads, Carousels, and native PDF whitepapers). Both upstream HTTP nodes enable stateful **Watch Mode (`onlyNewAds: true`)**, deduplicating previously seen Creative IDs automatically at `$0` so your team only receives alerts when a competitor launches a brand-new creative, video asset, or landing page funnel.\n\n### Step-by-step Setup (3 minutes)\n1. **Apify API Credential**: Create an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN` from `https://console.apify.com/settings/integrations` — free tier includes $5/month credit with $0 start fee) and attach it to both HTTP Request nodes.\n2. **Edit Your Competitor Watchlist**: Open **Configure Competitor Watchlist** and set `googleTargets` (competitor domains like `hubspot.com,shopify.com`), `linkedinCompanyIds` (exact numeric LinkedIn Company IDs like `68529` for HubSpot to eliminate partner noise), and `region` (`US`, `GB`, `DE`, or `ANY`).\n3. **Connect Slack & Google Sheets**: Choose your `#competitor-ads` channel in **Post Creative Tear-Down to Slack** and link your creative swipe-file spreadsheet in **Archive Creative History in Google Sheets**.",
+        "height": 460,
+        "width": 620,
         "color": 4
       },
-      "id": "sticky-0",
-      "name": "Setup Instructions",
+      "id": "sticky-overview-04",
+      "name": "Workflow Overview & Setup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [180, 0]
+      "position": [140, -180]
     },
     {
       "parameters": {
-        "rule": { "interval": [{ "field": "days", "daysInterval": 1, "triggerAtHour": 9 }] }
+        "content": "### Stateful Deduplication & Funnel Normalization\n- First execution seeds your baseline creative IDs in persistent Key-Value storage.\n- **Normalize Funnel, UTMs & Video Links** unifies Google `CR...` and LinkedIn `adId` payloads into a single schema with unwrapped landing URLs, UTM campaign tags, and direct MP4/YouTube/preview media links.",
+        "height": 180,
+        "width": 520,
+        "color": 5
       },
-      "id": "trigger-1",
+      "id": "sticky-norm-04",
+      "name": "Normalization Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1120, 40]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "days", "daysInterval": 1, "triggerAtHour": 9 }]
+        }
+      },
+      "id": "trigger-04-1",
       "name": "Daily 9 AM Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [200, 340]
+      "position": [160, 340]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "cfg-gtargets", "name": "googleTargets", "value": "hubspot.com,shopify.com", "type": "string" },
+            { "id": "cfg-licompanies", "name": "linkedinCompanyIds", "value": "68529,784652", "type": "string" },
+            { "id": "cfg-region", "name": "region", "value": "US", "type": "string" },
+            { "id": "cfg-limit", "name": "maxAdsPerTarget", "value": 20, "type": "number" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "config-04-2",
+      "name": "Configure Competitor Watchlist",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [380, 340]
     },
     {
       "parameters": {
@@ -32,14 +65,14 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"targets\": [\"hubspot.com\", \"shopify.com\"],\n  \"region\": \"US\",\n  \"maxAdsPerTarget\": 20,\n  \"onlyNewAds\": true,\n  \"monitorStoreName\": \"cross-channel-gads-watch\",\n  \"compact\": true\n}",
+        "jsonBody": "={{ JSON.stringify({ targets: String($json.googleTargets || '').split(',').map(s => s.trim()).filter(Boolean), region: $json.region || 'US', maxAdsPerTarget: Number($json.maxAdsPerTarget || 20), onlyNewAds: true, monitorStoreName: 'cross-channel-gads-watch', includeDetails: true, includeAdText: true, compact: true }) }}",
         "options": { "timeout": 120000 }
       },
-      "id": "google-watch-2",
+      "id": "google-04-3",
       "name": "Watch New Google & YouTube Ads",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [460, 260]
+      "position": [640, 240]
     },
     {
       "parameters": {
@@ -49,58 +82,101 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"accountOwners\": [\"HubSpot\", \"Shopify\"],\n  \"countries\": \"US\",\n  \"maxAdsPerTarget\": 20,\n  \"onlyNewAds\": true,\n  \"monitorStoreName\": \"cross-channel-liads-watch\",\n  \"compact\": true\n}",
+        "jsonBody": "={{ JSON.stringify({ companyIds: String($json.linkedinCompanyIds || '').split(',').map(s => s.trim()).filter(Boolean), countries: $json.region || 'US', maxAdsPerTarget: Number($json.maxAdsPerTarget || 20), onlyNewAds: true, monitorStoreName: 'cross-channel-liads-watch', includeDetails: true, compact: true }) }}",
         "options": { "timeout": 120000 }
       },
-      "id": "linkedin-watch-3",
+      "id": "linkedin-04-4",
       "name": "Watch New LinkedIn B2B Ads",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [460, 440]
+      "position": [640, 440]
     },
     {
       "parameters": { "mode": "append" },
-      "id": "merge-4",
-      "name": "Merge Google + LinkedIn New Ads",
+      "id": "merge-04-5",
+      "name": "Merge Google + LinkedIn Creatives",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3,
-      "position": [720, 340]
+      "position": [900, 340]
     },
     {
       "parameters": {
-        "jsCode": "return $input.all().filter(i => i.json.creativeId || i.json.adId).map(i => {\n  const a = i.json;\n  const channel = a.adId ? 'LinkedIn' : 'Google';\n  const url = a.adUrl || a.transparencyUrl;\n  return { json: { text: `*[${channel} New ${a.format || 'Ad'}]* ${a.advertiserName || a.queryTarget}\\n• Headline: ${a.headline || a.youtubeTitle || '(image/video)'}\\n• Landing: ${a.cleanLandingUrl || 'n/a'}\\n• Link: ${url}` } };\n});"
+        "conditions": {
+          "options": { "caseSensitive": false, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "cond-has-id",
+              "leftValue": "={{ String($json.creativeId || $json.adId || '') }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notEmpty", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
       },
-      "id": "format-5",
-      "name": "Format Cross-Channel Slack Alert",
+      "id": "filter-04-6",
+      "name": "Keep Newly Launched Ads Only",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [1140, 340]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n  const a = item.json;\n  const isLinkedIn = Boolean(a.adId);\n  const channel = isLinkedIn ? 'LinkedIn Ads' : 'Google Ads';\n  const creativeId = a.adId || a.creativeId;\n  const format = a.format || 'TEXT';\n  const docTitle = (a.documentMetadata && a.documentMetadata.title) || '';\n  const copyText = a.commentary || a.description || '';\n  const headline = a.headline || docTitle || a.youtubeTitle || (copyText ? copyText.slice(0, 120) : '(Visual Creative)');\n  const mediaUrl = a.videoUrl || a.youtubeUrl || a.previewImageUrl || '';\n  const landingUrl = a.cleanLandingUrl || a.landingDomain || 'n/a';\n  const disclosureUrl = a.adUrl || a.transparencyUrl || '';\n  const utmCampaign = a.utmCampaign || '';\n  const advName = a.advertiserName || a.paidBy || a.queryTarget || 'Unknown';\n  return {\n    json: {\n      detectedAt: new Date().toISOString(),\n      channel,\n      advertiserName: advName,\n      creativeId,\n      format,\n      isThoughtLeaderAd: Boolean(a.isThoughtLeaderAd),\n      thoughtLeaderName: a.thoughtLeaderName || '',\n      headline,\n      cleanLandingUrl: landingUrl,\n      utmCampaign,\n      mediaUrl,\n      disclosureUrl,\n      slackMessage: `*[${channel} — New ${format}]* *${advName}*${a.isThoughtLeaderAd ? ` _(Thought Leader: ${a.thoughtLeaderName || 'Executive'})_` : ''}\\n• Copy: ${headline}\\n• Landing URL: ${landingUrl}${utmCampaign ? ` (\\`utm_campaign=${utmCampaign}\\`)` : ''}${mediaUrl ? `\\n• Media: ${mediaUrl}` : ''}\\n• Disclosure: ${disclosureUrl}`\n    }\n  };\n});"
+      },
+      "id": "norm-04-7",
+      "name": "Normalize Funnel, UTMs & Video Links",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [940, 340]
+      "position": [1380, 340]
     },
     {
       "parameters": {
         "select": "channel",
         "channelId": { "__rl": true, "mode": "name", "value": "#competitor-ads" },
-        "text": "={{ $json.text }}",
+        "text": "={{ $json.slackMessage }}",
         "otherOptions": {}
       },
-      "id": "slack-6",
-      "name": "Post to Slack",
+      "id": "slack-04-8",
+      "name": "Post Creative Tear-Down to Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
-      "position": [1160, 340]
+      "position": [1660, 240]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": { "__rl": true, "mode": "id", "value": "YOUR_GOOGLE_SHEET_ID" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "CompetitorAds" },
+        "columns": { "mappingMode": "autoMapInputData", "value": {}, "matchingColumns": [], "schema": [] },
+        "options": {}
+      },
+      "id": "sheets-04-9",
+      "name": "Archive Creative History in Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1660, 440]
     }
   ],
   "connections": {
-    "Daily 9 AM Trigger": {
+    "Daily 9 AM Trigger": { "main": [[{ "node": "Configure Competitor Watchlist", "type": "main", "index": 0 }]] },
+    "Configure Competitor Watchlist": {
       "main": [[
         { "node": "Watch New Google & YouTube Ads", "type": "main", "index": 0 },
         { "node": "Watch New LinkedIn B2B Ads", "type": "main", "index": 0 }
       ]]
     },
-    "Watch New Google & YouTube Ads": { "main": [[{ "node": "Merge Google + LinkedIn New Ads", "type": "main", "index": 0 }]] },
-    "Watch New LinkedIn B2B Ads": { "main": [[{ "node": "Merge Google + LinkedIn New Ads", "type": "main", "index": 1 }]] },
-    "Merge Google + LinkedIn New Ads": { "main": [[{ "node": "Format Cross-Channel Slack Alert", "type": "main", "index": 0 }]] },
-    "Format Cross-Channel Slack Alert": { "main": [[{ "node": "Post to Slack", "type": "main", "index": 0 }]] }
+    "Watch New Google & YouTube Ads": { "main": [[{ "node": "Merge Google + LinkedIn Creatives", "type": "main", "index": 0 }]] },
+    "Watch New LinkedIn B2B Ads": { "main": [[{ "node": "Merge Google + LinkedIn Creatives", "type": "main", "index": 1 }]] },
+    "Merge Google + LinkedIn Creatives": { "main": [[{ "node": "Keep Newly Launched Ads Only", "type": "main", "index": 0 }]] },
+    "Keep Newly Launched Ads Only": { "main": [[{ "node": "Normalize Funnel, UTMs & Video Links", "type": "main", "index": 0 }]] },
+    "Normalize Funnel, UTMs & Video Links": {
+      "main": [[
+        { "node": "Post Creative Tear-Down to Slack", "type": "main", "index": 0 },
+        { "node": "Archive Creative History in Google Sheets", "type": "main", "index": 0 }
+      ]]
+    }
   },
   "settings": { "executionOrder": "v1" }
 }

@@ -1,26 +1,56 @@
 {
-  "name": "B2B ABM Sales Enricher: Check Active Google Ads + LinkedIn Ads Spend per Prospect",
+  "name": "B2B ABM Prospect Enricher: Score Active Google Ads + LinkedIn Ads Spend Tier",
   "nodes": [
     {
       "parameters": {
-        "content": "## B2B ABM Ad-Spend Qualifier (Google Ads + LinkedIn Ads)\n\n### Setup (2 minutes)\n1. Connect Google Sheets (`Prospects` tab with `company` and `domain` columns).\n2. Add Apify HTTP Header Auth (`Authorization: Bearer YOUR_APIFY_TOKEN`) on both enrichment nodes.\n3. Calls both [AdPulse Google Ads](https://apify.com/adpulse/google-ads-transparency-fast-scraper) and [AdPulse LinkedIn Ads](https://apify.com/adpulse/linkedin-ad-library-fast-scraper) in `resultType: \"advertisers\"` mode (~$1/1,000 checks) to flag high-budget B2B prospects running active paid acquisition.",
-        "height": 250,
-        "width": 560,
+        "content": "## Dual-Channel B2B ABM Ad-Spend Prospect Enricher (Google Ads + LinkedIn Ads -> Slack & Sheets)\n\n### What this workflow does\nEnriches outbound B2B target accounts (from webhooks, CRM exports, or Google Sheets) with **verified live paid acquisition activity** across both **Google Ads Transparency Center** and the **LinkedIn Ad Library** using fast pure-HTTP advertiser summary checks (`resultType: \"advertisers\"`). For each prospect company, it verifies `hasActiveGoogleAds` and `hasActiveLinkedInAds`, extracts their verified legal payer entity (`advertiserLegalName` / `paidBy`) and active ad volume (`approxAdCountHigh` / `totalMatchingAds`), computes an **ABM Paid Intent Tier (`TIER_1_DUAL_SPENDER`, `TIER_2_SINGLE_CHANNEL`, `TIER_3_ORGANIC_ONLY`)**, alerts Account Executives in Slack for high-intent spenders, and writes enriched rows to Google Sheets.\n\n### Step-by-step Setup (3 minutes)\n1. **Apify API Credential**: Configure an **HTTP Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer YOUR_APIFY_TOKEN` from `https://console.apify.com/settings/integrations` — the free $5/month credit covers ~4,000+ B2B advertiser checks per month with $0 start fee) on both HTTP Request nodes.\n2. **Connect Your Prospect List**: Replace or edit **Load Target Account Batch** with your Google Sheets / HubSpot / Clay webhook input containing `prospectDomains` and `prospectNames`.\n3. **Connect Slack & Google Sheets**: Select your outbound sales alert channel in **Notify AE Channel in Slack** and connect your enriched ABM sheet in **Write Enriched ABM Signals to Google Sheets**.",
+        "height": 460,
+        "width": 620,
         "color": 5
       },
-      "id": "sticky-0",
-      "name": "Setup Instructions",
+      "id": "sticky-overview-05",
+      "name": "Workflow Overview & Setup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [180, 0]
+      "position": [140, -180]
+    },
+    {
+      "parameters": {
+        "content": "### ABM Scoring Rules\n- **100 pts (`TIER_1_DUAL_SPENDER`)**: Prospect is actively buying both Google Ads and LinkedIn B2B Ads.\n- **60 pts (`TIER_2_SINGLE_CHANNEL`)**: Prospect is active on either Google Ads or LinkedIn Ads.\n- **0 pts (`TIER_3_ORGANIC_ONLY`)**: Logged to Sheets without paging AEs in Slack.",
+        "height": 180,
+        "width": 520,
+        "color": 4
+      },
+      "id": "sticky-scoring-05",
+      "name": "ABM Tier Rubric",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1120, 40]
     },
     {
       "parameters": {},
-      "id": "manual-1",
-      "name": "Manual Trigger",
+      "id": "manual-05-1",
+      "name": "Run ABM Enrichment Batch",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [200, 320]
+      "position": [160, 340]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "abm-domains", "name": "prospectDomains", "value": "hubspot.com,shopify.com,linear.app", "type": "string" },
+            { "id": "abm-names", "name": "prospectNames", "value": "HubSpot,Shopify,Linear", "type": "string" },
+            { "id": "abm-country", "name": "targetCountry", "value": "US", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "batch-05-2",
+      "name": "Load Target Account Batch",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [380, 340]
     },
     {
       "parameters": {
@@ -30,14 +60,14 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\"targets\":[\"hubspot.com\",\"shopify.com\",\"stripe.com\"],\"resultType\":\"advertisers\",\"region\":\"US\"}",
+        "jsonBody": "={{ JSON.stringify({ targets: String($json.prospectDomains || '').split(',').map(s => s.trim()).filter(Boolean), resultType: 'advertisers', region: $json.targetCountry || 'US' }) }}",
         "options": { "timeout": 120000 }
       },
-      "id": "google-lead-2",
-      "name": "Check Google Ads Spend (B2B Mode)",
+      "id": "google-05-3",
+      "name": "Check Google Ads Active Spend",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [460, 240]
+      "position": [640, 240]
     },
     {
       "parameters": {
@@ -47,33 +77,106 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\"accountOwners\":[\"HubSpot\",\"Shopify\",\"Stripe\"],\"resultType\":\"advertisers\",\"countries\":\"US\"}",
+        "jsonBody": "={{ JSON.stringify({ accountOwners: String($json.prospectNames || '').split(',').map(s => s.trim()).filter(Boolean), resultType: 'advertisers', countries: $json.targetCountry || 'US' }) }}",
         "options": { "timeout": 120000 }
       },
-      "id": "linkedin-lead-3",
-      "name": "Check LinkedIn Ads Spend (B2B Mode)",
+      "id": "linkedin-05-4",
+      "name": "Check LinkedIn Ads Active Spend",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [460, 420]
+      "position": [640, 440]
     },
     {
       "parameters": { "mode": "append" },
-      "id": "merge-4",
-      "name": "Combine Channel Signals",
+      "id": "merge-05-5",
+      "name": "Combine Paid Channel Signals",
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3,
-      "position": [740, 320]
+      "position": [900, 340]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Load Target Account Batch').first().json;\nconst domains = String(cfg.prospectDomains || '').split(',').map(s => s.trim()).filter(Boolean);\nconst names = String(cfg.prospectNames || '').split(',').map(s => s.trim()).filter(Boolean);\nconst signals = $input.all().map(i => i.json);\n\nreturn names.map((companyName, idx) => {\n  const domain = domains[idx] || '';\n  const gMatch = signals.find(\n    s => typeof s.hasActiveGoogleAds === 'boolean' && String(s.queryTarget || '').trim().toLowerCase() === domain.toLowerCase()\n  );\n  const liMatch = signals.find(\n    s => typeof s.hasActiveLinkedInAds === 'boolean' && String(s.queryTarget || '').trim().toLowerCase() === companyName.toLowerCase()\n  );\n  const googleActive = Boolean(gMatch && gMatch.hasActiveGoogleAds);\n  const linkedinActive = Boolean(liMatch && liMatch.hasActiveLinkedInAds);\n  const googleApproxAds = gMatch ? Number(gMatch.approxAdCountHigh || gMatch.approxAdCountLow || 0) : 0;\n  const linkedinTotalAds = liMatch ? Number(liMatch.totalMatchingAds || 0) : 0;\n  const abmScore = googleActive && linkedinActive ? 100 : (googleActive || linkedinActive ? 60 : 0);\n  const abmTier = abmScore === 100 ? 'TIER_1_DUAL_SPENDER' : (abmScore === 60 ? 'TIER_2_SINGLE_CHANNEL' : 'TIER_3_ORGANIC_ONLY');\n  const verifiedEntity =\n    (gMatch && (gMatch.advertiserLegalName || gMatch.advertiserName)) ||\n    (liMatch && (liMatch.paidBy || liMatch.advertiserName)) ||\n    'None detected';\n  return {\n    json: {\n      enrichedAt: new Date().toISOString(),\n      companyName,\n      domain,\n      abmTier,\n      abmScore,\n      googleAdsActive: googleActive,\n      googleApproxAds,\n      advertiserCountry: (gMatch && gMatch.advertiserCountry) || '',\n      linkedinAdsActive: linkedinActive,\n      linkedinTotalAds,\n      verifiedLegalPayer: verifiedEntity,\n      aeBrief: `*[${abmTier}]* *${companyName}* (${domain}) — Verified Payer: ${verifiedEntity} | Google Ads: ${googleActive ? `ACTIVE (~${googleApproxAds} ads)` : 'No'} | LinkedIn Ads: ${linkedinActive ? `ACTIVE (${linkedinTotalAds} ads)` : 'No'}`\n    }\n  };\n});"
+      },
+      "id": "score-05-6",
+      "name": "Score ABM Paid Acquisition Tier",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1160, 340]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "cond-abm-score",
+              "leftValue": "={{ $json.abmScore }}",
+              "rightValue": 50,
+              "operator": { "type": "number", "operation": "gte" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-05-7",
+      "name": "Is Active Paid Spender?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1420, 340]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": { "__rl": true, "mode": "name", "value": "#abm-intent-alerts" },
+        "text": "={{ $json.aeBrief }}",
+        "otherOptions": {}
+      },
+      "id": "slack-05-8",
+      "name": "Notify AE Channel in Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1700, 240]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": { "__rl": true, "mode": "id", "value": "YOUR_GOOGLE_SHEET_ID" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "ABMEnrichedLeads" },
+        "columns": { "mappingMode": "autoMapInputData", "value": {}, "matchingColumns": [], "schema": [] },
+        "options": {}
+      },
+      "id": "sheets-05-9",
+      "name": "Write Enriched ABM Signals to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1700, 440]
     }
   ],
   "connections": {
-    "Manual Trigger": {
+    "Run ABM Enrichment Batch": { "main": [[{ "node": "Load Target Account Batch", "type": "main", "index": 0 }]] },
+    "Load Target Account Batch": {
       "main": [[
-        { "node": "Check Google Ads Spend (B2B Mode)", "type": "main", "index": 0 },
-        { "node": "Check LinkedIn Ads Spend (B2B Mode)", "type": "main", "index": 0 }
+        { "node": "Check Google Ads Active Spend", "type": "main", "index": 0 },
+        { "node": "Check LinkedIn Ads Active Spend", "type": "main", "index": 0 }
       ]]
     },
-    "Check Google Ads Spend (B2B Mode)": { "main": [[{ "node": "Combine Channel Signals", "type": "main", "index": 0 }]] },
-    "Check LinkedIn Ads Spend (B2B Mode)": { "main": [[{ "node": "Combine Channel Signals", "type": "main", "index": 1 }]] }
+    "Check Google Ads Active Spend": { "main": [[{ "node": "Combine Paid Channel Signals", "type": "main", "index": 0 }]] },
+    "Check LinkedIn Ads Active Spend": { "main": [[{ "node": "Combine Paid Channel Signals", "type": "main", "index": 1 }]] },
+    "Combine Paid Channel Signals": { "main": [[{ "node": "Score ABM Paid Acquisition Tier", "type": "main", "index": 0 }]] },
+    "Score ABM Paid Acquisition Tier": { "main": [[{ "node": "Is Active Paid Spender?", "type": "main", "index": 0 }]] },
+    "Is Active Paid Spender?": {
+      "main": [
+        [
+          { "node": "Notify AE Channel in Slack", "type": "main", "index": 0 },
+          { "node": "Write Enriched ABM Signals to Google Sheets", "type": "main", "index": 0 }
+        ],
+        [
+          { "node": "Write Enriched ABM Signals to Google Sheets", "type": "main", "index": 0 }
+        ]
+      ]
+    }
   },
   "settings": { "executionOrder": "v1" }
 }

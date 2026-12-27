@@ -1,6 +1,6 @@
 {
   "name": "adpulse-mcp",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "mcpName": "io.github.leochen0423yz-source/adpulse-mcp",
   "description": "7-tool pure-HTTP Marketing & Ad Intelligence MCP Server for Google Ads Transparency Center, LinkedIn Ad Library, and Google Trends & Trending Now (sub-second Standby REST API, Watch Mode, Breakout keywords, Thought Leader ads, MP4 videos, UTMs & B2B lead checks).",
   "type": "module",

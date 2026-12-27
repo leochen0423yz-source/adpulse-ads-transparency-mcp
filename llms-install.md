@@ -1,10 +1,10 @@
 # AdPulse MCP Server — Automated Installation Guide for Cline & AI Agents
 
-`adpulse-mcp` is published on **npm** (`https://www.npmjs.com/package/adpulse-mcp`) with SLSA Provenance and requires **no git clone and no build step**. It runs directly via `npx -y adpulse-mcp` (Node.js 18+).
+`adpulse-mcp` is published on **npm** (`https://www.npmjs.com/package/adpulse-mcp`) with SLSA Provenance and requires **no git clone and no build step**. It runs directly via `npx -y adpulse-mcp` (Node.js 20+).
 
 ## Prerequisites
 
-1. **Node.js 18+** (`node -v` and `npx -v` available in PATH).
+1. **Node.js 20+** (`node -v` and `npx -v` available in PATH).
 2. **Apify API Token (`APIFY_TOKEN`)**:
    - Ask the user for their `APIFY_TOKEN` before writing the configuration.
    - If the user does not have one yet, share this link: `https://console.apify.com/settings/integrations` (every free Apify account includes **`$5.00/month` in free credits** with **`$0.00` Actor start fee** and no credit card required — enough for ~2,700 Google Trends reports or ~2,000–5,000 competitor ads/month).

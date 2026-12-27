@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-adpulse",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Official n8n community node & AI Agent tool for AdPulse: scrape Google Ads Transparency Center, LinkedIn Ad Library, and Google Trends & Trending Now over <1s pure-HTTP Standby APIs (zero browser, Watch Mode $0 dedup, Breakout keywords, Thought Leader ads, MP4 videos, UTMs & B2B lead checks).",
   "keywords": [
     "n8n-community-node-package",

@@ -18,7 +18,7 @@ Use this skill whenever the user asks to:
 
 1. **Choose the lightest execution interface available**:
    - **MCP Tooling (preferred inside Claude Code, Cursor, Cline, Codex, Windsurf)**: Configure or call `npx -y adpulse-mcp` (requires `APIFY_TOKEN`; free Apify tier includes `$5.00/month` credit with `$0.00` start fee at `https://console.apify.com/settings/integrations`).
-   - **Python / Data Science / `pandas` scripts**: Install `pip install "git+https://github.com/leochen0423yz-source/adpulse-ads-transparency-mcp.git"` and import `from pytrends_adpulse import TrendReq`.
+   - **Python / Data Science / `pandas` scripts**: Install `pip install pytrends-adpulse` (PyPI: `https://pypi.org/project/pytrends-adpulse/`) and import `from pytrends_adpulse import TrendReq`.
    - **Direct `<1s` Standby HTTP (`curl` / webhooks / n8n)**: Call the warm Actor Standby endpoints directly (`adpulse--google-ads-transparency-fast-scraper.apify.actor`, `adpulse--linkedin-ad-library-fast-scraper.apify.actor`, `adpulse--google-trends-fast-scraper.apify.actor`).
 2. **Keep LLM context lean**: Pass `"compact": true` when fetching >10 ads into an LLM context window (reduces JSON payload size by ~80–85% while keeping copy, landing URLs, UTMs, media URLs, and reach).
 3. **Use numeric `companyIds` for exact LinkedIn brands**: When auditing a company whose name appears in partner/agency names (e.g., `"HubSpot"`), pass its numeric LinkedIn Company ID (`companyIds: ["68529"]` or `https://www.linkedin.com/company/68529`) to eliminate agency noise.

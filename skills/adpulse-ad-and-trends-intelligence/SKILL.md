@@ -61,7 +61,8 @@ df_metros = pytrends.interest_by_region(resolution="DMA")
 
 **Input:**
 ```bash
-curl "https://adpulse--linkedin-ad-library-fast-scraper.apify.actor/ads?token=$APIFY_TOKEN&companyIds=68529&countries=US&maxAds=5&compact=true"
+curl -H "Authorization: Bearer $APIFY_TOKEN" \
+  "https://adpulse--linkedin-ad-library-fast-scraper.apify.actor/ads?companyIds=68529&countries=US&maxAds=5&compact=true"
 ```
 
 **Output highlights:** Returns structured `items[]` with `isThoughtLeaderAd`, `thoughtLeaderName`, `thoughtLeaderProfileUrl`, `format` (`VIDEO` / `CAROUSEL` / `DOCUMENT`), direct 720p `videoUrl`, `documentMetadata`, unwrapped `cleanLandingUrl`, `utmCampaign`, and `trackingStackSignals`.
@@ -71,8 +72,10 @@ curl "https://adpulse--linkedin-ad-library-fast-scraper.apify.actor/ads?token=$A
 **Input:**
 ```bash
 # Check active Google Ads + legal entity across prospect domains
-curl "https://adpulse--google-ads-transparency-fast-scraper.apify.actor/advertisers?token=$APIFY_TOKEN&targets=linear.app,notion.so,figma.com"
+curl -H "Authorization: Bearer $APIFY_TOKEN" \
+  "https://adpulse--google-ads-transparency-fast-scraper.apify.actor/advertisers?targets=linear.app,notion.so,figma.com"
 
 # Pull unwrapped landing pages, UTMs & attribution stack for an e-commerce competitor
-curl "https://adpulse--google-ads-transparency-fast-scraper.apify.actor/ads?token=$APIFY_TOKEN&target=allbirds.com&region=US&maxAds=10&compact=true"
+curl -H "Authorization: Bearer $APIFY_TOKEN" \
+  "https://adpulse--google-ads-transparency-fast-scraper.apify.actor/ads?target=allbirds.com&region=US&maxAds=10&compact=true"
 ```

@@ -5,5 +5,7 @@ node_modules/
 __pycache__/
 *.pyc
 build/
-dist/
+/dist/
 *.egg-info/
+!n8n-nodes-adpulse/dist/
+!n8n-nodes-adpulse/dist/**

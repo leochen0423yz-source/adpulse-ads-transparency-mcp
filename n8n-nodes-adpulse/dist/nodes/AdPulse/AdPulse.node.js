@@ -191,6 +191,20 @@ class AdPulse {
           displayOptions: { show: { operation: ['searchGoogleAds', 'searchLinkedinAds'] } }
         },
         {
+          displayName: 'Monitor Store Name',
+          name: 'monitorStoreName',
+          type: 'string',
+          default: '',
+          placeholder: 'e.g. client-a-ads-watch',
+          description: 'Optional Apify Key-Value Store name to isolate Watch Mode seen IDs per client or workflow',
+          displayOptions: {
+            show: {
+              operation: ['searchGoogleAds', 'searchLinkedinAds'],
+              onlyNewAds: [true]
+            }
+          }
+        },
+        {
           displayName: 'Company Names or Numeric IDs (Optional if Keywords Set)',
           name: 'liCompanies',
           type: 'string',
@@ -320,6 +334,21 @@ class AdPulse {
           }
         },
         {
+          displayName: 'Monitor Store Name',
+          name: 'trendsMonitorStoreName',
+          type: 'string',
+          default: '',
+          placeholder: 'e.g. us-trends-watch',
+          description: 'Optional Apify Key-Value Store name to isolate Watch Mode seen trends per workflow',
+          displayOptions: {
+            show: {
+              resource: ['googleTrends'],
+              operation: ['getTrendingNow'],
+              onlyNewTrends: [true]
+            }
+          }
+        },
+        {
           displayName: 'Compact AI Output (Save ~80% Tokens)',
           name: 'compact',
           type: 'boolean',
@@ -349,13 +378,16 @@ class AdPulse {
         if (operation === 'checkGoogleAdSpend') {
           payload = { targets, region, resultType: 'advertisers' };
         } else {
+          const onlyNewAds = this.getNodeParameter('onlyNewAds', i, false);
+          const monitorStoreName = onlyNewAds ? String(this.getNodeParameter('monitorStoreName', i, '') || '').trim() : '';
           payload = {
             targets,
             region,
             format: this.getNodeParameter('gadsFormat', i, 'ALL'),
             minActiveDays: this.getNodeParameter('minActiveDays', i, 0),
             maxAdsPerTarget: this.getNodeParameter('maxAdsPerTarget', i, 20),
-            onlyNewAds: this.getNodeParameter('onlyNewAds', i, false),
+            onlyNewAds,
+            ...(monitorStoreName ? { monitorStoreName } : {}),
             compact,
             includeDetails: true,
             includeAdText: true
@@ -401,6 +433,8 @@ class AdPulse {
             }
             throw err;
           }
+          const onlyNewAds = this.getNodeParameter('onlyNewAds', i, false);
+          const monitorStoreName = onlyNewAds ? String(this.getNodeParameter('monitorStoreName', i, '') || '').trim() : '';
           payload = {
             ...(accountOwners.length ? { accountOwners } : {}),
             ...(companyIds.length ? { companyIds } : {}),
@@ -408,7 +442,8 @@ class AdPulse {
             countries,
             minActiveDays: this.getNodeParameter('minActiveDays', i, 0),
             maxAdsPerTarget: this.getNodeParameter('maxAdsPerTarget', i, 20),
-            onlyNewAds: this.getNodeParameter('onlyNewAds', i, false),
+            onlyNewAds,
+            ...(monitorStoreName ? { monitorStoreName } : {}),
             compact,
             includeDetails: true
           };
@@ -417,12 +452,15 @@ class AdPulse {
         endpoint = ENDPOINTS.googleTrends;
         const geo = this.getNodeParameter('trendsGeo', i, 'US');
         if (operation === 'getTrendingNow') {
+          const onlyNewTrends = this.getNodeParameter('onlyNewTrends', i, false);
+          const monitorStoreName = onlyNewTrends ? String(this.getNodeParameter('trendsMonitorStoreName', i, '') || '').trim() : '';
           payload = {
             mode: 'trending',
             geo,
             trendingHours: String(this.getNodeParameter('trendingHours', i, '24')),
             maxTrends: this.getNodeParameter('maxTrends', i, 30),
-            onlyNewTrends: this.getNodeParameter('onlyNewTrends', i, false),
+            onlyNewTrends,
+            ...(monitorStoreName ? { monitorStoreName } : {}),
             compact
           };
         } else {

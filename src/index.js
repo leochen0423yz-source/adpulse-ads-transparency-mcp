@@ -40,6 +40,7 @@ async function runAdPulseActor(input, target = ACTORS.googleAds) {
     'Content-Type': 'application/json'
   };
 
+  let clientError = null;
   if (target.standbyUrl && process.env.ADPULSE_DISABLE_STANDBY !== '1') {
     try {
       const sbRes = await fetch(target.standbyUrl, {
@@ -53,11 +54,15 @@ async function runAdPulseActor(input, target = ACTORS.googleAds) {
         if (body && Array.isArray(body.items)) {
           return body.items;
         }
+      } else if (sbRes.status >= 400 && sbRes.status < 500 && sbRes.status !== 408 && sbRes.status !== 429) {
+        const errText = await sbRes.text().catch(() => '');
+        clientError = new Error(`AdPulse Standby HTTP ${sbRes.status}: ${errText.slice(0, 400)}`);
       }
     } catch {
-      // Fallback cleanly to standard Apify sync run API
+      // Network/timeout error -> fallback cleanly to standard Apify sync run API
     }
   }
+  if (clientError) throw clientError;
 
   const url = `${API_BASE}/acts/${target.slug}/run-sync-get-dataset-items?memory=256&timeout=120`;
   const res = await fetch(url, {
@@ -76,7 +81,7 @@ async function runAdPulseActor(input, target = ACTORS.googleAds) {
 
 const server = new McpServer({
   name: 'adpulse-mcp',
-  version: '1.1.0'
+  version: '1.1.2'
 });
 
 server.tool(

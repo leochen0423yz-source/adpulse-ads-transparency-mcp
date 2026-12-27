@@ -28,4 +28,4 @@ jobs:
         run: |
           ./mcp-publisher validate server.json
           ./mcp-publisher login github-oidc
-          ./mcp-publisher publish --skip-existing server.json
+          ./mcp-publisher publish server.json

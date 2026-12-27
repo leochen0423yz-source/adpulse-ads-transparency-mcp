@@ -1,10 +1,10 @@
 # AdPulse — Google Ads, LinkedIn Ads & Google Trends MCP Server + 6 n8n Templates
 
-[![leochen0423yz-source/adpulse-ads-transparency-mcp MCP server](https://glama.ai/mcp/servers/leochen0423yz-source/adpulse-ads-transparency-mcp/badges/score.svg)](https://glama.ai/mcp/servers/leochen0423yz-source/adpulse-ads-transparency-mcp) [![AdPulse Remote MCP Connector](https://glama.ai/mcp/connectors/io.github.leochen0423yz-source/adpulse-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.leochen0423yz-source/adpulse-mcp) [![npm adpulse-mcp](https://img.shields.io/npm/v/adpulse-mcp?label=npm%20adpulse-mcp&color=cb3837)](https://www.npmjs.com/package/adpulse-mcp) [![npm n8n-nodes-adpulse](https://img.shields.io/npm/v/n8n-nodes-adpulse?label=n8n%20community%20node&color=ea4b71)](https://www.npmjs.com/package/n8n-nodes-adpulse) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/leochen0423yz-source/adpulse-ads-transparency-mcp/blob/main/notebooks/AdPulse_Google_Trends_and_Competitor_Ads_Colab.ipynb)
+[![leochen0423yz-source/adpulse-ads-transparency-mcp MCP server](https://glama.ai/mcp/servers/leochen0423yz-source/adpulse-ads-transparency-mcp/badges/score.svg)](https://glama.ai/mcp/servers/leochen0423yz-source/adpulse-ads-transparency-mcp) [![AdPulse Remote MCP Connector](https://glama.ai/mcp/connectors/io.github.leochen0423yz-source/adpulse-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.leochen0423yz-source/adpulse-mcp) [![npm adpulse-mcp](https://img.shields.io/npm/v/adpulse-mcp?label=npm%20adpulse-mcp&color=cb3837)](https://www.npmjs.com/package/adpulse-mcp) [![npm n8n-nodes-adpulse](https://img.shields.io/npm/v/n8n-nodes-adpulse?label=n8n%20community%20node&color=ea4b71)](https://www.npmjs.com/package/n8n-nodes-adpulse) [![PyPI pytrends-adpulse](https://img.shields.io/pypi/v/pytrends-adpulse?label=PyPI%20pytrends-adpulse&color=3775a9)](https://pypi.org/project/pytrends-adpulse/) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/leochen0423yz-source/adpulse-ads-transparency-mcp/blob/main/notebooks/AdPulse_Google_Trends_and_Competitor_Ads_Colab.ipynb)
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-leochen0423yz-source-adpulse-ads-transparency-mcp-6ac5aee3/badge.svg)](https://www.tensorblock.co/mcp/servers/github-leochen0423yz-source-adpulse-ads-transparency-mcp-6ac5aee3) [![Watch 105s Live n8n & AI Agent Demo on YouTube](https://img.shields.io/badge/YouTube-Watch%20Live%20Demo%20(1m45s)-red?logo=youtube)](https://youtu.be/or9fQouM_xc)
 
 
-Lightweight, pure-HTTP **7-Tool Marketing & Ad Intelligence MCP Server** ([`adpulse-mcp` on npm](https://www.npmjs.com/package/adpulse-mcp)), **Official n8n Community Node** ([`n8n-nodes-adpulse` on npm](https://www.npmjs.com/package/n8n-nodes-adpulse)), **Drop-In Python `pytrends` Replacement** (`pandas.DataFrame` compatible), and **6 ready-to-import n8n workflow templates** for **Claude Desktop, Cursor, VS Code Copilot, Windsurf, n8n, Make, and LangChain**.
+Lightweight, pure-HTTP **7-Tool Marketing & Ad Intelligence MCP Server** ([`adpulse-mcp` on npm](https://www.npmjs.com/package/adpulse-mcp)), **Official n8n Community Node** ([`n8n-nodes-adpulse` on npm](https://www.npmjs.com/package/n8n-nodes-adpulse)), **Drop-In Python `pytrends` Replacement** ([`pytrends-adpulse` on PyPI](https://pypi.org/project/pytrends-adpulse/), `pandas.DataFrame` compatible), and **6 ready-to-import n8n workflow templates** for **Claude Desktop, Cursor, VS Code Copilot, Windsurf, n8n, Make, and LangChain**.
 
 ## Try & Inspect on Glama
 
@@ -62,18 +62,18 @@ npm install
 
 ## Drop-In Python `pytrends` Replacement (Fix `HTTP 429 TooManyRequestsError` in 1 Line)
 
-- **1-Click Interactive Demo**: [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/leochen0423yz-source/adpulse-ads-transparency-mcp/blob/main/notebooks/AdPulse_Google_Trends_and_Competitor_Ads_Colab.ipynb)
+- **1-Click Interactive Demo & Video**: [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/leochen0423yz-source/adpulse-ads-transparency-mcp/blob/main/notebooks/AdPulse_Google_Trends_and_Competitor_Ads_Colab.ipynb) · [PyPI Package (`pytrends-adpulse`)](https://pypi.org/project/pytrends-adpulse/) · [Watch 69s `pytrends` 429 Fix Walkthrough (YouTube)](https://youtu.be/U7T6jLECwwU)
 
-Is your Python pipeline broken because archived `pytrends` throws `TooManyRequestsError: The request failed: Google returned a response with code 429`? Install `pytrends-adpulse` directly via `pip` — returns true **`pandas.DataFrame`s** just like `pytrends`, runs on a `<1s` warm Standby HTTP API (zero browser), breaks Google's 5-term cap up to **50 keywords on one `0–100` scale**, supports **210 US Metro (`DMA`) & City coordinates**, and fetches **480+ live Trending Now surges**:
+Is your Python pipeline broken because archived `pytrends` throws `TooManyRequestsError: The request failed: Google returned a response with code 429`? Install [`pytrends-adpulse`](https://pypi.org/project/pytrends-adpulse/) directly from PyPI — returns true **`pandas.DataFrame`s** just like `pytrends`, runs on a `<1s` warm Standby HTTP API (zero browser), breaks Google's 5-term cap up to **50 keywords on one `0–100` scale**, supports **210 US Metro (`DMA`) & City coordinates**, and fetches **480+ live Trending Now surges**:
 
 ```bash
-pip install "git+https://github.com/leochen0423yz-source/adpulse-ads-transparency-mcp.git"
+pip install pytrends-adpulse
 ```
 
 ```python
 from pytrends_adpulse import TrendReq  # Drop-in replacement for: from pytrends.request import TrendReq
 
-pytrends = TrendReq(apify_token="YOUR_APIFY_TOKEN")  # $5/mo free Apify credit covers ~2,700 reports!
+pytrends = TrendReq(apify_token="YOUR_APIFY_TOKEN")  # $5/mo free Apify credit covers ~5,550 reports!
 pytrends.build_payload(
     ["shopify", "wix", "squarespace", "woocommerce", "webflow", "bigcommerce", "magento"],
     timeframe="today 12-m",

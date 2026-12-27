@@ -1,8 +1,8 @@
 """
 Drop-in Python replacement for archived/broken `pytrends` (`HTTP 429 TooManyRequestsError`).
 
-1-line install:
-    pip install "git+https://github.com/leochen0423yz-source/adpulse-ads-transparency-mcp.git"
+1-line install (PyPI: https://pypi.org/project/pytrends-adpulse/):
+    pip install pytrends-adpulse
 
 1-line migration from `from pytrends.request import TrendReq`:
     from pytrends_adpulse import TrendReq

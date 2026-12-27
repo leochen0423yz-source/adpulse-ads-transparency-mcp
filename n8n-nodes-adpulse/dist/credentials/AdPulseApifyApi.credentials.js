@@ -3,7 +3,8 @@
 class AdPulseApifyApi {
   constructor() {
     this.name = 'adPulseApifyApi';
-    this.displayName = 'AdPulse (Apify API)';
+    this.displayName = 'AdPulse Apify API';
+    this.icon = 'file:adpulse.svg';
     this.documentationUrl = 'https://apify.com/adpulse';
     this.properties = [
       {
